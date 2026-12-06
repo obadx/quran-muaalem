@@ -19,6 +19,24 @@ Optional flag (see `tests/conftest.py`):
 pytest --skip-slow
 ```
 
+CI runs on Python 3.10–3.15 using `uv sync --locked`, so tests use the committed
+`uv.lock`. The lock contains version-specific forks for packages that do not
+support both ends of the range in one release, such as PyTorch, NumPy, and
+SciPy.
+
+Verify both ends locally:
+
+```bash
+uv sync --locked --python 3.10 --extra test --extra engine
+uv sync --locked --python 3.15 --extra test --extra engine
+```
+
+App tests (require the `engine` extra):
+
+```bash
+uv run --extra engine pytest tests/test_app_types.py -q
+```
+
 From the `quran-transcript` folder:
 
 ```bash

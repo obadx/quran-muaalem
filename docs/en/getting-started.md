@@ -2,11 +2,16 @@
 
 This project is a Python package with an optional Gradio UI. The core package lives in `src/quran_muaalem/` and depends on `quran-transcript` for phonetic reference generation.
 
+> ⚠️ **0.4.0 upgrade:** This release requires `quran-transcript>=0.7.1` and
+> changes the `/correct-recitation` `errors` field to the direct
+> `list[quran_transcript.ReciterError]`. See the
+> [changelog and migration guide](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
+
 ## Requirements
 
 From `README.md` and `pyproject.toml`:
 
-- Python 3.10+
+- Python 3.10+ (CI tests 3.10–3.15)
 - System audio tools for common workflows:
   - `ffmpeg` for audio decoding
   - `libsndfile1` and `portaudio19-dev` if you work with audio I/O (see `README.md` install snippet)

@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 license = "LicenseRef-QML-1.0"
 license-files = ["LICENSE", "NOTICE"]
 name = "quran-muaalem"
-version = "0.3.0"
+version = "0.4.0"
 authors = [
   { name="Quran Muaalem Team", email="quran.muaalem@gmail.com" },
 ]
@@ -18,7 +18,7 @@ readme = "README.md"
 dependencies = [
     "diff-match-patch>=20241021",
     "numpy>=2.2.6",
-    "quran-transcript>=0.6.1",
+    "quran-transcript>=0.7.1",
     "rich>=14.1.0",
     "torch>=2.7.0",
     "transformers>=4.55.0",
@@ -30,6 +30,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent",
 ]
 
@@ -47,14 +48,15 @@ ui = [
     "gradio>=5.43.1",
     "librosa>=0.11.0",
     "numba>=0.61.2",
-    "moviepy>=2.2.1",
 ]
 engine = [
     "fastapi>=0.116.1",
     "httpx>=0.28.1",
+    "librosa>=0.11.0",
     "litserve>=0.2.17",
     "pydantic-settings>=2.13.1",
     "python-multipart>=0.0.20",
+    "soundfile>=0.14.0",
     "uvicorn>=0.35.0",
 ]
 
