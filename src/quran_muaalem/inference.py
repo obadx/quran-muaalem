@@ -1,17 +1,17 @@
 import logging
 
-from quran_transcript import chunck_phonemes, QuranPhoneticScriptOutput
-from transformers import AutoFeatureExtractor
 import torch
 from numpy.typing import NDArray
+from quran_transcript import QuranPhoneticScriptOutput, chunck_phonemes
+from transformers import AutoFeatureExtractor
 
-from .modeling.multi_level_tokenizer import MultiLevelTokenizer
-from .modeling.modeling_multi_level_ctc import Wav2Vec2BertForMultilevelCTC
 from .decode import (
     multilevel_greedy_decode,
     phonemes_level_greedy_decode,
 )
-from .muaalem_typing import Unit, SingleUnit, Sifa, MuaalemOutput
+from .modeling.modeling_multi_level_ctc import Wav2Vec2BertForMultilevelCTC
+from .modeling.multi_level_tokenizer import MultiLevelTokenizer
+from .muaalem_typing import MuaalemOutput, Sifa, SingleUnit, Unit
 
 
 def format_sifat(
@@ -63,8 +63,12 @@ class Muaalem:
         Args:
             model_name_or_path: the huggingface model name or path
             device: the device to run model on
-            dtype: the torch dtype. Default is `torch.bfloat16` as the model was trained on
+            dtype: the torch dtype. Default is `torch.bfloat16` as the model was
+                trained on. CPU inference always uses `torch.float32`.
         """
+        if torch.device(device).type == "cpu":
+            dtype = torch.float32
+
         self.device = device
         self.dtype = dtype
 

@@ -1,13 +1,15 @@
 import io
-import time
+import subprocess
+import tempfile
 from typing import Annotated
 
 import librosa
-import torch
 import litserve as ls
-from transformers import AutoFeatureExtractor
 import numpy as np
+import soundfile as sf
+import torch
 from fastapi import File, HTTPException, UploadFile
+from transformers import AutoFeatureExtractor
 
 from ..modeling.modeling_multi_level_ctc import Wav2Vec2BertForMultilevelCTC
 from ..modeling.multi_level_tokenizer import MultiLevelTokenizer
@@ -57,6 +59,9 @@ class QuranMuaalemAPI(ls.LitAPI):
 
     def setup(self, device):
         self.device = device
+        if torch.device(device).type == "cpu":
+            self.dtype = torch.float32
+
         self.processor = AutoFeatureExtractor.from_pretrained(self.model_name_or_path)
         self.model = Wav2Vec2BertForMultilevelCTC.from_pretrained(
             self.model_name_or_path
@@ -64,15 +69,101 @@ class QuranMuaalemAPI(ls.LitAPI):
         self.model.to(device, dtype=self.dtype)
         self.model.eval()
 
-    def decode_request(self, request: Annotated[UploadFile, File()]):
-        # audio_bytes = request  # directly use the bytes
-        audio_bytes = request.file.read()
+    def _decode_audio(self, audio_bytes: bytes) -> tuple[np.ndarray, int]:
+        try:
+            info = sf.info(io.BytesIO(audio_bytes))
+            valid_metadata = (
+                info.samplerate > 0
+                and info.samplerate <= 384_000
+                and 0 < info.channels <= 8
+                and info.frames >= 0
+            )
+            if valid_metadata:
+                duration = info.frames / info.samplerate
+                if duration <= self.max_audio_seconds + 1:
+                    audio, sr = librosa.load(
+                        io.BytesIO(audio_bytes),
+                        sr=self.sampling_rate,
+                        mono=True,
+                        duration=self.max_audio_seconds + 1,
+                    )
+                    if audio.size:
+                        return audio, sr
+        except (
+            sf.LibsndfileError,
+            OSError,
+            ValueError,
+            RuntimeError,
+            MemoryError,
+            EOFError,
+        ):
+            pass
 
-        audio_array, sr = librosa.load(
-            io.BytesIO(audio_bytes),
-            sr=self.sampling_rate,
-            mono=True,
-        )
+        # libsndfile does not support formats such as M4A/AAC/AMR, and some
+        # phone exports have broken headers. Let ffmpeg handle those.
+        return self._decode_with_ffmpeg(audio_bytes)
+
+    def _decode_with_ffmpeg(self, audio_bytes: bytes) -> tuple[np.ndarray, int]:
+        # Some containers (for example M4A) need a seekable file, so a pipe is
+        # not enough here.
+        with tempfile.NamedTemporaryFile(suffix=".audio") as source:
+            source.write(audio_bytes)
+            source.flush()
+
+            command = [
+                "ffmpeg",
+                "-nostdin",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                source.name,
+                "-t",
+                str(self.max_audio_seconds + 1),
+                "-vn",
+                "-f",
+                "f32le",
+                "-acodec",
+                "pcm_f32le",
+                "-ac",
+                "1",
+                "-ar",
+                str(self.sampling_rate),
+                "pipe:1",
+            ]
+
+            try:
+                process = subprocess.run(
+                    command,
+                    capture_output=True,
+                    timeout=30,
+                    check=False,
+                )
+            except FileNotFoundError as exc:
+                raise HTTPException(
+                    status_code=500,
+                    detail="ffmpeg is not installed on the engine server.",
+                ) from exc
+            except subprocess.TimeoutExpired as exc:
+                raise HTTPException(
+                    status_code=400, detail="Audio decoding timed out."
+                ) from exc
+
+        if process.returncode != 0:
+            error = process.stderr.decode(errors="ignore").strip()
+            raise HTTPException(
+                status_code=400,
+                detail=f"Could not decode audio file: {error or 'ffmpeg failed'}",
+            )
+
+        audio_array = np.frombuffer(process.stdout, dtype=np.float32).copy()
+        return audio_array, self.sampling_rate
+
+    def _load_audio(self, audio_bytes: bytes) -> tuple[np.ndarray, int]:
+        audio_array, sr = self._decode_audio(audio_bytes)
+
+        if audio_array.size == 0:
+            raise HTTPException(status_code=400, detail="Audio file is empty.")
 
         # Rejecting instead of truncating: a truncated recitation is scored as
         # if the missing tail was never recited, with nothing in the response
@@ -87,6 +178,12 @@ class QuranMuaalemAPI(ls.LitAPI):
                     " audio and send the parts separately."
                 ),
             )
+
+        return audio_array, sr
+
+    def decode_request(self, request: Annotated[UploadFile, File()]):
+        audio_bytes = request.file.read()
+        audio_array, sr = self._load_audio(audio_bytes)
 
         features = self.processor(
             audio_array,
