@@ -38,6 +38,8 @@ const STRINGS = {
     "model.ready": "النموذج جاهز",
     "model.readyInfo":
       "النموذج int8 جاهز — النموذج {threads} خيوط · المعالج {processorThreads}",
+    "model.readyInfoLow":
+      "النموذج int8 جاهز — خيط واحد · السبب: {reason}",
     "model.failed": "فشل تحميل النموذج: {message}",
     "model.singleThread":
       "تنبيه: SharedArrayBuffer غير متاح، لذلك يعمل النموذج بخيط واحد.",
@@ -87,6 +89,11 @@ const STRINGS = {
     "settings.schemaError": "تعذّر تحميل إعدادات القراءة.",
     "settings.errRatio": "نسبة الأخطاء في البحث",
     "settings.upload": "أو ارفع ملفًا صوتيًا",
+    "diag.summary": "التشخيص",
+    "diag.hint":
+      "افتح هذا القسم إذا كان النموذج يعمل بخيط واحد أو إذا كان التسجيل غير واضح.",
+    "diag.copy": "نسخ التشخيص",
+    "diag.copied": "تم نسخ التشخيص.",
 
     "search.noText": "لم يُسمع نص كافٍ — أعد التسجيل بميكروفون قريب.",
     "search.searching": "جارٍ البحث في القرآن…",
@@ -168,6 +175,8 @@ const STRINGS = {
     "model.ready": "Model ready",
     "model.readyInfo":
       "The int8 model is ready — model {threads} threads · processor {processorThreads}",
+    "model.readyInfoLow":
+      "The int8 model is ready — single thread · reason: {reason}",
     "model.failed": "Model load failed: {message}",
     "model.singleThread":
       "Note: SharedArrayBuffer is unavailable, so the model is running on a single thread.",
@@ -218,6 +227,11 @@ const STRINGS = {
     "settings.schemaError": "Could not load recitation settings.",
     "settings.errRatio": "Search error ratio",
     "settings.upload": "Or upload an audio file",
+    "diag.summary": "Diagnostics",
+    "diag.hint":
+      "Open this if the model is running on one thread or the recording sounds unclear.",
+    "diag.copy": "Copy diagnostics",
+    "diag.copied": "Diagnostics copied.",
 
     "search.noText":
       "Not enough speech was recognized — try recording closer to the microphone.",

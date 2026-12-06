@@ -175,6 +175,20 @@ button.secondary:hover { border-color: var(--accent); }
 input[type="range"] { accent-color: var(--accent); }
 
 .moshaf-form { margin-top: .8rem; display: grid; gap: .45rem; }
+.diag { margin-top: 1rem; border-top: 1px dashed var(--line); padding-top: .7rem; }
+.diag summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.diag-output {
+  max-height: 18rem;
+  overflow: auto;
+  margin: .6rem 0;
+  padding: .65rem .75rem;
+  border-radius: .5rem;
+  background: #f3f4f6;
+  color: #374151;
+  font: .72rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .moshaf-group { display: grid; gap: .35rem; }
 .moshaf-group-title { font-weight: 600; margin-top: .4rem; }
 .moshaf-row { display: flex; align-items: center; gap: .6rem; }

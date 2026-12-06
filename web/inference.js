@@ -35,7 +35,7 @@ const OVERLAP_FRAMES = 5;
 const MODEL_FRAMES = 57;
 const WARMUP_FRAMES = 8;
 const ENCODER_FRAMES = 13;
-const MODEL_THREADS = 8;
+const MODEL_THREADS = 4;
 const PROCESSOR_THREADS = 1;
 
 const LEVELS = [
@@ -49,6 +49,7 @@ let model = null;
 let vocab = null;
 let cacheInputDetails = null;
 let threadsEnabled = false;
+let runtimeInfo = null;
 
 // ---------------------------------------------------------------- model cache
 async function openOpfsDir() {
@@ -151,44 +152,69 @@ export async function clearModelCache() {
 
 // ---------------------------------------------------------------- runtime
 async function loadRuntime(update) {
-  if (core) return;
+  if (core) return runtimeInfo;
   update("model.runtime");
   core = await import(CORE_URL);
 
+  runtimeInfo = {
+    crossOriginIsolated: !!self.crossOriginIsolated,
+    sharedArrayBuffer: typeof SharedArrayBuffer !== "undefined",
+    threadsFeature: false,
+    relaxedSimdFeature: false,
+    hardwareConcurrency:
+      typeof navigator !== "undefined" ? navigator.hardwareConcurrency || null : null,
+    serviceWorkerControlled: !!(
+      navigator.serviceWorker && navigator.serviceWorker.controller
+    ),
+    threadedRuntime: false,
+    threadsEnabled: false,
+    threadReason: "unknown",
+  };
+
   threadsEnabled = false;
-  if (
-    self.crossOriginIsolated &&
-    typeof SharedArrayBuffer !== "undefined"
-  ) {
+  if (!runtimeInfo.crossOriginIsolated) {
+    runtimeInfo.threadReason = "not-cross-origin-isolated";
+  } else if (!runtimeInfo.sharedArrayBuffer) {
+    runtimeInfo.threadReason = "shared-array-buffer-unavailable";
+  } else {
     try {
-      threadsEnabled = core.supportsFeature
+      runtimeInfo.threadsFeature = core.supportsFeature
         ? await core.supportsFeature("threads")
-        : true;
-      if (threadsEnabled && core.supportsFeature) {
-        const relaxed = await core.supportsFeature("relaxedSimd");
-        if (!relaxed) {
-          threadsEnabled = false;
-          console.warn(
-            "SharedArrayBuffer is available but relaxed SIMD is not; " +
-              "using single-threaded WASM."
-          );
+        : false;
+      if (!runtimeInfo.threadsFeature) {
+        runtimeInfo.threadReason = "threads-unsupported";
+      } else {
+        runtimeInfo.relaxedSimdFeature = core.supportsFeature
+          ? await core.supportsFeature("relaxedSimd")
+          : false;
+        if (!runtimeInfo.relaxedSimdFeature) {
+          runtimeInfo.threadReason = "relaxed-simd-unsupported";
+        } else {
+          threadsEnabled = true;
+          runtimeInfo.threadReason = "ok";
         }
       }
-    } catch {
-      threadsEnabled = false;
+    } catch (err) {
+      runtimeInfo.threadReason = "feature-check-failed";
+      console.warn("LiteRT thread feature check failed:", err);
     }
   }
 
   if (threadsEnabled) {
     try {
       await core.loadLiteRt(WASM_URL, { threads: true });
-      return;
+      runtimeInfo.threadedRuntime = true;
     } catch (err) {
       console.warn("Threaded LiteRT WASM failed; falling back:", err);
       threadsEnabled = false;
+      runtimeInfo.threadReason = "threaded-runtime-failed";
     }
   }
-  await core.loadLiteRt(WASM_URL, { threads: false });
+  if (!threadsEnabled) {
+    await core.loadLiteRt(WASM_URL, { threads: false });
+  }
+  runtimeInfo.threadsEnabled = threadsEnabled;
+  return runtimeInfo;
 }
 
 function zerosFor(detail) {
@@ -205,7 +231,7 @@ function newCacheTensors(details) {
 }
 
 export async function initModel(update, progress) {
-  await loadRuntime(update);
+  const runtime = await loadRuntime(update);
 
   update("model.processorDownload");
   const procBytes = await fetchModelBytes(PROCESSOR_FILE, progress, update);
@@ -217,13 +243,28 @@ export async function initModel(update, progress) {
 
   update("model.modelDownload");
   const modelBytes = await fetchModelBytes(MODEL_FILE, progress, update);
-  update("model.modelCompile", {
-    threads: threadsEnabled ? MODEL_THREADS : 1,
-  });
-  model = await core.loadAndCompile(modelBytes, {
-    accelerator: "wasm",
-    cpuOptions: { numThreads: threadsEnabled ? MODEL_THREADS : 1 },
-  });
+  const requestedThreads = threadsEnabled ? MODEL_THREADS : 1;
+  update("model.modelCompile", { threads: requestedThreads });
+  try {
+    model = await core.loadAndCompile(modelBytes, {
+      accelerator: "wasm",
+      cpuOptions: { numThreads: requestedThreads },
+    });
+  } catch (err) {
+    if (requestedThreads <= 1) throw err;
+    console.warn(
+      `Model compile with ${requestedThreads} threads failed; retrying single-thread:`,
+      err
+    );
+    threadsEnabled = false;
+    runtimeInfo.threadsEnabled = false;
+    runtimeInfo.threadReason = "model-compile-failed";
+    update("model.modelCompile", { threads: 1 });
+    model = await core.loadAndCompile(modelBytes, {
+      accelerator: "wasm",
+      cpuOptions: { numThreads: 1 },
+    });
+  }
 
   const details = model.getInputDetails();
   if (details.length !== 4) {
@@ -238,6 +279,8 @@ export async function initModel(update, progress) {
     threads: threadsEnabled,
     modelThreads: threadsEnabled ? MODEL_THREADS : 1,
     processorThreads: PROCESSOR_THREADS,
+    threadReason: runtimeInfo.threadReason,
+    checks: runtime,
   };
 }
 

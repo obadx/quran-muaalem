@@ -71,6 +71,7 @@ const state = {
   selected: 0,
   explanation: null,
   status: {},
+  diagnostics: {},
   moshafSchema: null,
   moshafSchemaError: false,
   moshafDefaults: {},
@@ -105,6 +106,73 @@ function renderStatus(id) {
 function renderAllStatuses() {
   for (const id of Object.keys(state.status)) renderStatus(id);
 }
+
+function renderDiagnostics() {
+  const el = $("diagOutput");
+  if (!el) return;
+  el.textContent = JSON.stringify(state.diagnostics, null, 2);
+}
+
+function updateDiagnostics(patch) {
+  for (const [key, value] of Object.entries(patch)) {
+    if (
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      state.diagnostics[key] &&
+      typeof state.diagnostics[key] === "object" &&
+      !Array.isArray(state.diagnostics[key])
+    ) {
+      state.diagnostics[key] = { ...state.diagnostics[key], ...value };
+    } else {
+      state.diagnostics[key] = value;
+    }
+  }
+  window.__muaalemDiag = state.diagnostics;
+  renderDiagnostics();
+}
+
+async function environmentDiagnostics() {
+  let serviceWorker = { controlled: false, scope: null };
+  if (navigator.serviceWorker) {
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      serviceWorker = {
+        controlled: !!navigator.serviceWorker.controller,
+        scope: registration ? registration.scope : null,
+      };
+    } catch {
+      /* ignore */
+    }
+  }
+  return {
+    userAgent: navigator.userAgent,
+    language: navigator.language,
+    secureContext: window.isSecureContext,
+    crossOriginIsolated: !!window.crossOriginIsolated,
+    sharedArrayBuffer: typeof SharedArrayBuffer !== "undefined",
+    hardwareConcurrency: navigator.hardwareConcurrency || null,
+    serviceWorker,
+  };
+}
+
+$("copyDiagBtn").addEventListener("click", async () => {
+  const text = JSON.stringify(state.diagnostics, null, 2);
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("liveStatus", "diag.copied");
+  } catch (err) {
+    console.warn("clipboard copy failed:", err);
+    const pre = $("diagOutput");
+    if (pre) {
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+});
 
 function downloadProgress(got, total) {
   const el = $("dlProgress");
@@ -353,6 +421,7 @@ async function boot() {
   setStatus("modelStatus", "status.model.loading");
   setStatus("quranStatus", "status.quran.loading");
   enableMic();
+  updateDiagnostics({ environment: await environmentDiagnostics() });
 
   const modelPromise = initModel(
     (key, params) => setStatus("modelStatus", key, params),
@@ -361,18 +430,32 @@ async function boot() {
     .then((info) => {
       state.modelReady = true;
       state.modelInfo = info;
-      setStatus("modelStatus", "model.readyInfo", {
-        threads: info.modelThreads,
-        processorThreads: info.processorThreads,
-      });
-      $("dlProgress").hidden = true;
-      if (!info.threads) {
+      if (info.threads) {
+        setStatus("modelStatus", "model.readyInfo", {
+          threads: info.modelThreads,
+          processorThreads: info.processorThreads,
+        });
+      } else {
+        setStatus("modelStatus", "model.readyInfoLow", {
+          reason: info.threadReason,
+        });
         setStatus("liveStatus", "model.singleThread");
       }
+      $("dlProgress").hidden = true;
+      updateDiagnostics({
+        model: {
+          ...info.checks,
+          threads: info.threads,
+          modelThreads: info.modelThreads,
+          processorThreads: info.processorThreads,
+          threadReason: info.threadReason,
+        },
+      });
     })
     .catch((err) => {
       console.error(err);
       setStatus("modelStatus", "model.failed", { message: String(err) });
+      updateDiagnostics({ model: { error: String(err) } });
     });
 
   const quranPromise = initQuran((key, params) =>
@@ -488,7 +571,16 @@ async function startRecording() {
   state.recorder = new MicRecorder();
   state.recorderPromise = state.recorder
     .start(
-      (analyser) => startWave(analyser),
+      (analyser, sampleRate, audioDiag) => {
+        updateDiagnostics({
+          audio: {
+            ...audioDiag,
+            requestedSampleRate: 16000,
+            resultSampleRate: sampleRate,
+          },
+        });
+        startWave(analyser);
+      },
       (chunk) => state.recognizer.feed(chunk)
     )
     .catch((err) => {
@@ -498,6 +590,7 @@ async function startRecording() {
       $("micBtn").classList.remove("recording");
       stopWave();
       setStatus("liveStatus", "live.micError", { message: String(err) });
+      updateDiagnostics({ audio: { error: String(err) } });
       enableMic();
       return null;
     });
@@ -528,6 +621,9 @@ async function stopRecording() {
       message: String(err),
     });
   } finally {
+    if (state.recorder) {
+      updateDiagnostics({ audio: state.recorder.diagnostics() });
+    }
     state.recorder = null;
     state.recorderPromise = null;
     state.recognizer = null;
@@ -555,6 +651,15 @@ $("fileInput").addEventListener("change", async (event) => {
     setStatus("liveStatus", "live.fileDecode");
     const audio = await fileToPcm(file);
     state.audio = { ...audio, trueLen: audio.wav.length };
+    updateDiagnostics({
+      audio: {
+        source: "file",
+        requestedSampleRate: 16000,
+        outputSampleRate: 16000,
+        outputSamples: audio.wav.length,
+        seconds: audio.seconds,
+      },
+    });
     renderPlayback(state.audio);
     setStatus("liveStatus", "live.fileRecognizing");
     state.recognizer = createRecognizer({

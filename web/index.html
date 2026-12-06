@@ -24,9 +24,19 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="app.css?v=bilingual-1">
+  <link rel="stylesheet" href="app.css?v=mobile-1">
   <!-- GitHub Pages cannot set COOP/COEP headers. This worker adds them on
-       first visit (and reloads once) so SharedArrayBuffer / 8 threads work. -->
+       first visit (and reloads once) so SharedArrayBuffer / threads work. -->
+  <script>
+    // Do not degrade to require-corp: Safari has no credentialless support
+    // and require-corp can block the Pyodide/LiteRT CDN resources. If
+    // credentialless is unsupported, leave the app on 1 thread instead of
+    // breaking the page load.
+    window.coi = {
+      coepCredentialless: () => true,
+      coepDegrade: () => false,
+    };
+  </script>
   <script src="coi-serviceworker.js"></script>
   <script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
 </head>
@@ -110,6 +120,16 @@
              data-i18n="settings.upload">أو ارفع ملفًا صوتيًا</label>
       <input type="file" id="fileInput" accept="audio/*" class="subtle">
     </div>
+
+    <details id="diagPanel" class="diag">
+      <summary data-i18n="diag.summary">التشخيص</summary>
+      <p class="section-note" data-i18n="diag.hint">
+        افتح هذا القسم إذا كان النموذج يعمل بخيط واحد أو إذا كان التسجيل غير واضح.
+      </p>
+      <pre id="diagOutput" class="diag-output"></pre>
+      <button id="copyDiagBtn" class="secondary" type="button"
+              data-i18n="diag.copy">نسخ التشخيص</button>
+    </details>
   </details>
 
   <div id="searchStatus" class="status subtle"></div>
@@ -153,6 +173,6 @@
   </footer>
 </main>
 
-<script type="module" src="app.js?v=bilingual-1"></script>
+<script type="module" src="app.js?v=mobile-1"></script>
 </body>
 </html>

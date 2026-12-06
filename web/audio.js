@@ -16,45 +16,151 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
+/**
+ * Stateful Lanczos resampler.
+ *
+ * The previous implementation ran a separate OfflineAudioContext for every
+ * 100 ms mic chunk, which put a filter discontinuity at every chunk boundary.
+ * This class keeps the input history and output phase across calls so live
+ * capture stays continuous when the browser refuses to create a 16 kHz
+ * AudioContext (common on mobile Safari).
+ */
+export class StreamingResampler {
+  constructor(srcRate, dstRate = 16000, radius = 3) {
+    this.srcRate = srcRate;
+    this.dstRate = dstRate;
+    this.ratio = srcRate / dstRate;
+    this.radius = radius;
+    // Prime with zeros so the first output sample has left-hand context.
+    this.start = -radius;
+    this.buffer = new Float32Array(radius);
+    this.nextPos = 0;
+  }
+
+  _sinc(x) {
+    if (Math.abs(x) < 1e-8) return 1;
+    const px = Math.PI * x;
+    return Math.sin(px) / px;
+  }
+
+  _weight(x) {
+    if (Math.abs(x) >= this.radius) return 0;
+    return this._sinc(x) * this._sinc(x / this.radius);
+  }
+
+  process(input) {
+    if (this.srcRate === this.dstRate) return input;
+    if (!input.length) return new Float32Array(0);
+
+    const merged = new Float32Array(this.buffer.length + input.length);
+    merged.set(this.buffer);
+    merged.set(input, this.buffer.length);
+    this.buffer = merged;
+
+    const out = [];
+    while (true) {
+      const center = Math.floor(this.nextPos);
+      if (center + this.radius >= this.start + this.buffer.length) break;
+
+      const frac = this.nextPos - center;
+      let sum = 0;
+      let wsum = 0;
+      for (let k = -this.radius + 1; k <= this.radius; k++) {
+        const index = center + k;
+        const relative = index - this.start;
+        if (relative < 0 || relative >= this.buffer.length) continue;
+        const weight = this._weight(k - frac);
+        if (weight === 0) continue;
+        sum += this.buffer[relative] * weight;
+        wsum += weight;
+      }
+      out.push(wsum ? sum / wsum : 0);
+      this.nextPos += this.ratio;
+    }
+
+    // Keep only the history still needed by the next output position.
+    const keepFrom = Math.max(
+      0,
+      Math.floor(this.nextPos) - this.radius - 2 - this.start
+    );
+    if (keepFrom > 0) {
+      this.buffer = this.buffer.slice(keepFrom);
+      this.start += keepFrom;
+    }
+    return Float32Array.from(out);
+  }
+
+  flush() {
+    if (this.srcRate === this.dstRate) return new Float32Array(0);
+    // Extra zeros let the final real samples receive right-hand filter
+    // context. The few trailing zero samples are harmless for ASR.
+    return this.process(new Float32Array(this.radius * 2 + 2));
+  }
+}
+
 export class MicRecorder {
   async start(onReady, onChunk) {
     this._onChunk = onChunk;
     this._chunks = [];
     this._total = 0;
+    this._sourceSamples = 0;
+    this._peak = 0;
+    this._sumSq = 0;
     this._lastFeed = Promise.resolve();
     this._finishing = false;
     this._stopped = false;
+    this._captureMode = "pending";
+    this._contextRate = null;
+    this._resampler = null;
 
     let stream;
     try {
+      // Create/resume the AudioContext inside the click gesture. Mobile
+      // Safari can leave a context created after `await getUserMedia()`
+      // suspended, which means no worklet/processor callbacks at all.
+      try {
+        this._ctx = new (window.AudioContext || window.webkitAudioContext)({
+          sampleRate: 16000,
+          latencyHint: "interactive",
+        });
+      } catch {
+        this._ctx = new (window.AudioContext || window.webkitAudioContext)({
+          latencyHint: "interactive",
+        });
+      }
+      this._contextRate = this._ctx.sampleRate;
+      if (this._contextRate !== 16000) {
+        this._resampler = new StreamingResampler(this._contextRate);
+      }
+      const done = new Promise((resolve, reject) => {
+        this._resolve = resolve;
+        this._reject = reject;
+      });
+      await this._ctx.resume().catch(() => {});
+      if (this._stopped) {
+        this._finish();
+        return done;
+      }
+
       stream = await withTimeout(
         navigator.mediaDevices.getUserMedia({
           audio: {
-            channelCount: 1,
+            channelCount: { ideal: 1 },
             echoCancellation: false,
             noiseSuppression: false,
             autoGainControl: false,
-            latency: 0,
+            sampleRate: { ideal: 16000 },
           },
         }),
         30000,
         "getUserMedia"
       );
       this._stream = stream;
-      this._ctx = new (window.AudioContext || window.webkitAudioContext)({
-        sampleRate: 16000,
-        latencyHint: "interactive",
-      });
-      const done = new Promise((resolve, reject) => {
-        this._resolve = resolve;
-        this._reject = reject;
-      });
-      if (this._stopped) {
-        this._finish();
+      if (this._finishing) {
+        stream.getTracks().forEach((t) => t.stop());
+        this._stream = null;
         return done;
       }
-      await this._ctx.resume().catch(() => {});
-      if (this._finishing) return done;
 
       const source = this._ctx.createMediaStreamSource(stream);
       this._source = source;
@@ -88,6 +194,7 @@ export class MicRecorder {
       if (this._finishing) return done;
 
       if (workletReady) {
+        this._captureMode = "worklet";
         const node = new AudioWorkletNode(this._ctx, "raw-capture");
         this._node = node;
         source.connect(node);
@@ -101,6 +208,7 @@ export class MicRecorder {
           }
         };
       } else if (this._ctx.createScriptProcessor) {
+        this._captureMode = "scriptprocessor";
         // Deprecated but still the most portable raw-PCM capture fallback.
         const node = this._ctx.createScriptProcessor(4096, 1, 1);
         this._node = node;
@@ -114,7 +222,9 @@ export class MicRecorder {
         throw new Error("This browser cannot capture raw PCM audio");
       }
 
-      if (onReady) onReady(analyser, this._ctx.sampleRate);
+      if (onReady) {
+        onReady(analyser, this._ctx.sampleRate, this.diagnostics());
+      }
       if (this._stopped) this._finish();
       return done;
     } catch (err) {
@@ -123,14 +233,38 @@ export class MicRecorder {
     }
   }
 
+  diagnostics() {
+    return {
+      captureMode: this._captureMode,
+      contextSampleRate: this._contextRate,
+      sourceSamples: this._sourceSamples,
+      outputSamples: this._total,
+      resampled: !!this._resampler,
+      resampleRatio: this._resampler ? this._resampler.ratio : 1,
+      peak: this._peak,
+      rms:
+        this._sourceSamples > 0
+          ? Math.sqrt(this._sumSq / this._sourceSamples)
+          : 0,
+    };
+  }
+
   _accept(pcm) {
-    const rate = this._ctx ? this._ctx.sampleRate : 16000;
+    this._sourceSamples += pcm.length;
+    for (let i = 0; i < pcm.length; i++) {
+      const abs = Math.abs(pcm[i]);
+      if (abs > this._peak) this._peak = abs;
+      this._sumSq += pcm[i] * pcm[i];
+    }
+
+    let out = pcm;
+    if (this._resampler) out = this._resampler.process(pcm);
+    if (!out.length) return;
+
+    this._chunks.push(out);
+    this._total += out.length;
     this._lastFeed = this._lastFeed
       .then(async () => {
-        let out = pcm;
-        if (rate !== 16000) out = await resampleTo16k(pcm, rate);
-        this._chunks.push(out);
-        this._total += out.length;
         if (this._onChunk) await this._onChunk(out);
       })
       .catch((err) => this._fail(err));
@@ -140,17 +274,38 @@ export class MicRecorder {
     if (this._finishing) return;
     this._finishing = true;
     if (this._stream) this._stream.getTracks().forEach((t) => t.stop());
+
+    // Flush the resampler tail before assembling the final PCM buffer.
+    this._lastFeed = this._lastFeed.then(async () => {
+      if (!this._resampler) return;
+      const tail = this._resampler.flush();
+      if (!tail.length) return;
+      this._chunks.push(tail);
+      this._total += tail.length;
+      if (this._onChunk) await this._onChunk(tail);
+    });
+
     this._lastFeed
       .then(() => {
-        const wav = new Float32Array(this._total);
+        let length = this._total;
+        if (this._resampler && this._contextRate) {
+          const expected = Math.round(
+            (this._sourceSamples * 16000) / this._contextRate
+          );
+          length = Math.min(length, expected);
+        }
+        const wav = new Float32Array(length);
         let offset = 0;
         for (const chunk of this._chunks) {
-          wav.set(chunk, offset);
-          offset += chunk.length;
+          if (offset >= length) break;
+          const take = Math.min(chunk.length, length - offset);
+          wav.set(chunk.subarray(0, take), offset);
+          offset += take;
         }
+        this._total = length;
         const resolve = this._resolve;
         this._cleanup();
-        if (resolve) resolve({ wav, trueLen: this._total, seconds: this._total / 16000 });
+        if (resolve) resolve({ wav, trueLen: length, seconds: length / 16000 });
       })
       .catch((err) => this._fail(err));
   }
