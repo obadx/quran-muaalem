@@ -725,6 +725,11 @@ curl -X 'POST' \
 > Please update clients to match the new format. See the
 > [changelog](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
 
+> 🖼️ **Sample quran-transcript recitation error explanation:**
+> [Open the interactive HTML report](https://1i9icqnx3k95w1nzrftq34kcjnx89rda.pastehtml.dev/)
+>
+> The report shows error spans, reference Tajweed rules, and their highlight behavior.
+
 ### Command (curl)
 
 ```bash

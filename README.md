@@ -724,6 +724,11 @@ curl -X 'POST' \
 > يرجى تحديث العملاء ليتوافقوا مع الشكل الجديد. راجع
 > [سجل التغييرات](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
 
+> 🖼️ **مثال على تفسير أخطاء التلاوة من quran-transcript:**
+> [افتح تقرير HTML التفاعلي](https://1i9icqnx3k95w1nzrftq34kcjnx89rda.pastehtml.dev/)
+>
+> يعرض التقرير مواضع الأخطاء، وقواعد التجويد المرجعية، وسلوك تظليلها.
+
 ### الأمر (curl)
 
 ```bash
