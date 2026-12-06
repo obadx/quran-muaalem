@@ -1,11 +1,11 @@
 # واجهة برمجة التطبيقات (API)
 
-> ⚠️ **تغيير كاسر في 0.4.0:** حقل `errors` في `/correct-recitation` أصبح
-> `list[quran_transcript.ReciterError]` مباشرة. تغيّر `correctness_type` إلى
-> `correctness`، وأصبحت `expected_len` و`predicted_len` أعدادًا صحيحة (`-1`
-> تعني عدم الانطباق)، وأُضيفت حقول `expected_tashkeel` و`predicted_tashkeel`
-> وتفاصيل قواعد التجويد. راجع
-> [دليل الترقية](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
+> ⚠️ **تحديث شكل الاستجابة في 0.4.0:** حقل `errors` في `/correct-recitation`
+> أصبح `list[quran_transcript.ReciterError]` مباشرة. تغيّر `correctness_type`
+> إلى `correctness`، وأصبحت `expected_len` و`predicted_len` أعدادًا صحيحة
+> (`-1` تعني عدم الانطباق)، وأُضيفت حقول `expected_tashkeel`
+> و`predicted_tashkeel` وتفاصيل قواعد التجويد. راجع
+> [سجل التغييرات](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
 
 ## المتطلبات
 

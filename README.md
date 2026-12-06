@@ -710,6 +710,20 @@ curl -X 'POST' \
 
 ## مثال كامل: تصحيح التلاوة
 
+> ⚠️ **تحديث شكل الاستجابة — الإصدار 0.4.0**
+>
+> تغيّر شكل حقل `errors` في استجابة `/correct-recitation` في الإصدار 0.4.0:
+>
+> - `correctness_type` → `correctness`
+> - `expected_len` / `predicted_len` أعداد صحيحة، و`-1` تعني عدم الانطباق
+> - حقول جديدة: `expected_tashkeel` و`predicted_tashkeel`
+> - قوائم قواعد التجويد تُعاد `[]` بدل `null`
+> - كل قاعدة تحتوي `description`, `rule_type`, `ph_pivot`, `ph_deps`,
+>   `uth_pivot`, `uth_deps`, `tag`, `golden_len`
+>
+> يرجى تحديث العملاء ليتوافقوا مع الشكل الجديد. راجع
+> [سجل التغييرات](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
+
 ### الأمر (curl)
 
 ```bash

@@ -711,6 +711,20 @@ curl -X 'POST' \
 
 ## Complete Example: Recitation Correction
 
+> ⚠️ **Response format update — v0.4.0**
+>
+> The `/correct-recitation` response format changed in v0.4.0:
+>
+> - `correctness_type` → `correctness`
+> - `expected_len` / `predicted_len` are integers; `-1` means not applicable
+> - new `expected_tashkeel` / `predicted_tashkeel` fields
+> - Tajweed rule lists are `[]` instead of `null`
+> - each rule includes `description`, `rule_type`, `ph_pivot`, `ph_deps`,
+>   `uth_pivot`, `uth_deps`, `tag`, and `golden_len`
+>
+> Please update clients to match the new format. See the
+> [changelog](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
+
 ### Command (curl)
 
 ```bash

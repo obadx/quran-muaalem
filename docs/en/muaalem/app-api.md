@@ -1,11 +1,11 @@
 # API
 
-> ⚠️ **0.4.0 breaking change:** `/correct-recitation` now returns `errors` as
-> the direct `list[quran_transcript.ReciterError]`. `correctness_type` became
-> `correctness`, `expected_len` and `predicted_len` are integers (`-1` means not
-> applicable), and the new `expected_tashkeel` / `predicted_tashkeel` fields
-> were added. See the
-> [migration guide](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
+> ⚠️ **0.4.0 response format update:** `/correct-recitation` now returns
+> `errors` as the direct `list[quran_transcript.ReciterError]`.
+> `correctness_type` became `correctness`, `expected_len` and `predicted_len`
+> are integers (`-1` means not applicable), and the new `expected_tashkeel` /
+> `predicted_tashkeel` fields were added. See the
+> [changelog](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
 
 ## Requirements
 

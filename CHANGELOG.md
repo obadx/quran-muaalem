@@ -4,7 +4,7 @@ All notable changes to Quran Muaalem are documented here.
 
 ## [0.4.0] - 2026-12-05
 
-### ⚠️ Breaking changes
+### ⚠️ Response format update
 
 - `/correct-recitation` now returns `errors` as the direct
   `list[quran_transcript.ReciterError]` from `quran_transcript.explain_error`.
