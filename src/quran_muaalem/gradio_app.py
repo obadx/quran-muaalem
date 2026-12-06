@@ -1,23 +1,20 @@
 import logging
-from dataclasses import asdict
-import json
-from typing import Literal, Optional, Any, get_origin, get_args
+from typing import Any, Optional
 
-from quran_transcript import Aya, quran_phonetizer, MoshafAttributes
-from quran_transcript.utils import PartOfUthmaniWord
+import gradio as gr
+import torch
+from librosa.core import load
+from pydantic.fields import FieldInfo, PydanticUndefined
+from quran_transcript import Aya, MoshafAttributes, quran_phonetizer
 from quran_transcript.phonetics.moshaf_attributes import (
     get_arabic_attributes,
     get_arabic_name,
+    get_moshaf_literal_values,
 )
-from librosa.core import load
-from pydantic.fields import FieldInfo, PydanticUndefined
-import torch
-import gradio as gr
+from quran_transcript.utils import PartOfUthmaniWord
 
-from quran_muaalem.inference import Muaalem
-from quran_muaalem.muaalem_typing import MuaalemOutput
-from quran_muaalem.explain import explain_for_terminal
 from quran_muaalem.explain_gradio import explain_for_gradio
+from quran_muaalem.inference import Muaalem
 
 # Initialize components
 REQUIRED_MOSHAF_FIELDS = [
@@ -114,9 +111,13 @@ def create_gradio_input_for_field(
     if help is None:
         help = field_info.description
 
-    # Handle Literal types
-    if get_origin(field_info.annotation) is Literal:
-        choices = list(get_args(field_info.annotation))
+    # Handle Literal and Optional[Literal] types
+    try:
+        choices = list(get_moshaf_literal_values(field_name))
+    except TypeError:
+        choices = None
+
+    if choices is not None:
         arabic_attributes = get_arabic_attributes(field_info)
 
         # Create choice list with Arabic labels if available
@@ -188,7 +189,10 @@ def process_audio(audio, sura_idx, aya_idx, start_idx, num_words):
             .uthmani
         )
         phonetizer_out = quran_phonetizer(
-            uthmani_ref, current_moshaf, remove_spaces=True
+            uthmani_ref,
+            current_moshaf,
+            remove_spaces=True,
+            sura_idx=int(sura_idx),
         )
 
         # Process audio
