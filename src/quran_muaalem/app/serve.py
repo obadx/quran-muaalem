@@ -1,35 +1,22 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from typing import (
-    Optional,
-    Annotated,
-)
+from typing import Annotated, Optional
 
 import httpx
-from fastapi import FastAPI, UploadFile, File, Query, Body, Form, Depends, status
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, File, Form, Query, UploadFile
 from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import Json
-
-
-from quran_transcript import quran_phonetizer, explain_error
+from quran_transcript import ReciterError, explain_error, quran_phonetizer
 from quran_transcript.phonetics.moshaf_attributes import MoshafAttributes
-from quran_transcript.phonetics.search import (
-    PhoneticSearch,
-    NoPhonemesSearchResult,
-)
+from quran_transcript.phonetics.search import NoPhonemesSearchResult, PhoneticSearch
 
 from .settings import AppSettings
 from .types import (
+    CorrectRecitationNoMatchResponse,
+    CorrectRecitationResponse,
+    PhonemesSearchSpanApp,
     SearchResponse,
     SearchResultResponse,
-    CorrectRecitationResponse,
-    CorrectRecitationNoMatchResponse,
-    ReciterErrorResponse,
-    PhonemesSearchSpanApp,
-    TajweedRuleApp,
-    TajweedRuleNameApp,
     TranscriptResponse,
     correct_recitation_form_dependency,
 )
@@ -88,7 +75,7 @@ These attributes define the recitation rules for the Hafs recitation (حفص).
 | sakt_maleeyah | وجه قوله تعالى {ماليه هلك} بالحاقة | `sakt` (سكت), `waqf` (وقف), `idgham` (إدغام) | `waqf` | Ways to recite ماليه هلك in Surah Al-Ahqaf |
 | between_anfal_and_tawba | وجه بين الأنفال والتوبة | `waqf` (وقف), `sakt` (سكت), `wasl` (وصل) | `waqf` | Ways to recite end of Surah Al-Anfal and beginning of Surah At-Tawbah |
 | noon_and_yaseen | الإدغام والإظهار في النون | `izhar` (إظهار), `idgham` (إدغام) | `izhar` | Whether to merge noon of {يس} and {ن} with و or not |
-| yaa_athan | إثبات الياء وحذفها وقفا | `wasl` (وصل), `hadhf` (حذف), `ithbat` (إثبات) | `wasl` | Affirmation/omission of Yaa in pause of {آتاني} in Surah An-Naml |
+| yaa_ataan | إثبات الياء وحذفها وقفا | `wasl` (وصل), `hadhf` (حذف), `ithbat` (إثبات) | `wasl` | Affirmation/omission of Yaa in pause of {آتاني} in Surah An-Naml |
 | start_with_ism | وجه البدأ بكلمة {الاسم} في الحجرات | `wasl` (وصل), `lism` (لسم), `alism` (ألسم) | `wasl` | Ruling on starting with {الاسم} in Surah Al-Hujurat |
 | yabsut | السين والصاد في {والله يقبض ويبسط} | `seen` (سين), `saad` (صاد) | `seen` | Pronunciation in Surah Al-Baqarah verse |
 | bastah | السين والصاد في {وزادكم في الخلق بسطة} | `seen` (سين), `saad` (صاد) | `seen` | Pronunciation in Surah Al-A'raf verse |
@@ -108,7 +95,7 @@ These attributes define the recitation rules for the Hafs recitation (حفص).
 | raa_yasr | راء {يسر} بالفجر وقفا | `wasl` (وصل), `tafkheem` (تفخيم), `tarqeeq` (ترقيق) | `tarqeeq` | Emphasis/softening of Ra in Surah Al-Fajr |
 | meem_mokhfah | هل الميم مخفاة أو مدغمة | `meem` (ميم), `ikhfaa` (إخفاء) | `ikhfaa` | Whether Meem is hidden or merged in Ikhfaa |
 """,
-    version="0.0.3",
+    version="0.4.0",
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
@@ -144,21 +131,28 @@ def get_phonetic_search() -> PhoneticSearch:
     return _phonetic_search
 
 
-def tajweed_rule_to_app(rule) -> TajweedRuleApp:
-    return TajweedRuleApp(
-        name=TajweedRuleNameApp(ar=rule.name.ar, en=rule.name.en),
-        golden_len=rule.golden_len,
-        correctness_type=rule.correctness_type,
-        tag=rule.tag,
-    )
-
-
 async def call_engine_predict(audio_file: UploadFile) -> str:
     audio_bytes = await audio_file.read()
     async with httpx.AsyncClient(timeout=30.0) as client:
         files = {"request": ("audio.wav", audio_bytes, "audio/wav")}
-        response = await client.post(app_settings.engine_url, files=files)
-        response.raise_for_status()
+        try:
+            response = await client.post(app_settings.engine_url, files=files)
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            status_code = exc.response.status_code
+            detail = exc.response.text
+            try:
+                detail = exc.response.json().get("detail", detail)
+            except ValueError:
+                pass
+            if status_code >= 500:
+                status_code = 502
+            raise HTTPException(status_code=status_code, detail=detail) from exc
+        except httpx.RequestError as exc:
+            raise HTTPException(
+                status_code=503, detail=f"Engine request failed: {exc}"
+            ) from exc
+
         data = response.json()
         return data["phonemes"]
 
@@ -201,8 +195,14 @@ def run_phonetization_and_error(
     uthmani_text: str,
     moshaf: MoshafAttributes,
     predicted_phonemes: str,
-) -> tuple[str, list[ReciterErrorResponse]]:
-    ref_phonetization = quran_phonetizer(uthmani_text, moshaf, remove_spaces=True)
+    sura_idx: int = 0,
+) -> tuple[str, list[ReciterError]]:
+    ref_phonetization = quran_phonetizer(
+        uthmani_text,
+        moshaf,
+        remove_spaces=True,
+        sura_idx=sura_idx,
+    )
 
     errors = explain_error(
         uthmani_text=uthmani_text,
@@ -211,42 +211,7 @@ def run_phonetization_and_error(
         mappings=ref_phonetization.mappings,
     )
 
-    error_responses = []
-    for err in errors:
-        error_responses.append(
-            ReciterErrorResponse(
-                uthmani_pos=err.uthmani_pos,
-                ph_pos=err.ph_pos,
-                error_type=err.error_type,
-                speech_error_type=err.speech_error_type,
-                expected_ph=err.expected_ph,
-                preditected_ph=err.preditected_ph,
-                expected_len=err.expected_len,
-                predicted_len=err.predicted_len,
-                ref_tajweed_rules=[
-                    tajweed_rule_to_app(r) for r in err.ref_tajweed_rules
-                ]
-                if err.ref_tajweed_rules
-                else None,
-                inserted_tajweed_rules=[
-                    tajweed_rule_to_app(r) for r in err.inserted_tajweed_rules
-                ]
-                if err.inserted_tajweed_rules
-                else None,
-                replaced_tajweed_rules=[
-                    tajweed_rule_to_app(r) for r in err.replaced_tajweed_rules
-                ]
-                if err.replaced_tajweed_rules
-                else None,
-                missing_tajweed_rules=[
-                    tajweed_rule_to_app(r) for r in err.missing_tajweed_rules
-                ]
-                if err.missing_tajweed_rules
-                else None,
-            )
-        )
-
-    return ref_phonetization.phonemes, error_responses
+    return ref_phonetization.phonemes, errors
 
 
 @app.get(
@@ -406,7 +371,7 @@ All fields are optional and default to Hafs recitation standard values:
 | sakt_maleeyah | string | "waqf" | Sakt in ماليه هلك: sakt, waqf, idgham |
 | between_anfal_and_tawba | string | "waqf" | Between Anfal/Tawba: waqf, sakt, wasl |
 | noon_and_yaseen | string | "izhar" | Noon in يس/ن: izhar, idgham |
-| yaa_athan | string | "wasl" | Yaa in آتاني: wasl, hadhf, ithbat |
+| yaa_ataan | string | "wasl" | Yaa in آتاني: wasl, hadhf, ithbat |
 | start_with_ism | string | "wasl" | Start with الاسم: wasl, lism, alism |
 | yabsut | string | "seen" | Seen/Saad in يبسط: seen, saad |
 | bastah | string | "seen" | Seen/Saad in بسطة: seen, saad |
@@ -433,12 +398,26 @@ Returns:
 - **predicted_phonemes**: Phonemes from audio
 - **reference_phonemes**: Generated reference phonemes using MoshafAttributes
 - **uthmani_text**: Matched Quranic text
-- **errors**: List of detected errors with:
-  - Error type (tajweed, normal, tashkeel)
-  - Speech error type (insert, delete, replace)
-  - Position in both texts
-  - Expected vs predicted phonemes
-  - Tajweed rules involved
+- **errors**: Direct `list[quran_transcript.ReciterError]` from
+  `quran_transcript.explain_error`:
+  - **error_type**: `tajweed`, `normal`, or `tashkeel`
+  - **speech_error_type**: `insert`, `delete`, or `replace`
+  - **uthmani_pos** / **ph_pos**: Position in both texts
+  - **expected_ph** / **preditected_ph**: Expected vs predicted phonemes
+  - **expected_len** / **predicted_len**: Integer lengths; `-1` means not
+    applicable. `quran-transcript` may emit an integral float such as `1.0`
+  - **expected_tashkeel** / **predicted_tashkeel**: Expected and predicted
+    diacritics (`fatha`, `dama`, `kasra`, `skoon`, or `null`)
+  - **ref_tajweed_rules** / **inserted_tajweed_rules** /
+    **replaced_tajweed_rules** / **missing_tajweed_rules**: Lists of
+    `ExplainedTajweedRule` objects; empty lists are returned as `[]`
+  - Each rule contains **name**, **description**, **rule_type**,
+    **correctness**, **ph_pivot**, **ph_deps**, **tag**, **uth_pivot**,
+    **uth_deps**, and **golden_len**. `rule_type` is an integer
+    `TajweedRuleType` enum.
+
+The matched surah index is passed to `quran_phonetizer` as `sura_idx`, so
+sura-specific rules (for example, `ضَعْفًا` in Ar-Rum) are applied correctly.
 
 ## Example
 
@@ -496,6 +475,7 @@ async def correct_recitation(
         best_result.uthmani_text,
         moshaf,
         predicted_phonemes,
+        best_result.start.sura_idx,
     )
 
     return CorrectRecitationResponse(
