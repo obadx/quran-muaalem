@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>المعلم القرآني</title>
+  <script>
+    // Set language/direction before CSS paints to avoid an RTL flash when
+    // the browser prefers English.
+    (() => {
+      try {
+        const stored = localStorage.getItem("ui_lang");
+        const lang =
+          stored === "ar" || stored === "en"
+            ? stored
+            : ((navigator.language || "").toLowerCase().startsWith("ar")
+                ? "ar"
+                : "en");
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+        document.documentElement.classList.toggle("lang-en", lang === "en");
+      } catch {
+        /* keep the Arabic defaults */
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="app.css?v=bilingual-1">
+  <!-- GitHub Pages cannot set COOP/COEP headers. This worker adds them on
+       first visit (and reloads once) so SharedArrayBuffer / 8 threads work. -->
+  <script src="coi-serviceworker.js"></script>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
+</head>
+<body>
+<header>
+  <h1 data-i18n="header.title">المعلم القرآني</h1>
+  <div class="controls">
+    <span class="legend">
+      <span class="swatch red"></span><span data-i18n="legend.error">موضع الخطأ</span>
+      <span class="swatch blue"></span><span data-i18n="legend.rule">موضع القاعدة</span>
+    </span>
+    <button id="langToggle" class="lang-toggle" type="button">English</button>
+  </div>
+</header>
+
+<div id="mobileWarn" class="warning" hidden></div>
+
+<div class="advisory" role="note">
+  <div class="advisory-block advisory-ar" lang="ar" dir="rtl">
+    <strong data-i18n="advisory.title">تنبيه ذكاء اصطناعي:</strong>
+    <span data-i18n="advisory.ar"></span>
+  </div>
+  <div class="advisory-block advisory-en" lang="en" dir="ltr">
+    <strong data-i18n="advisory.titleEn">AI advisory:</strong>
+    <span data-i18n="advisory.en"></span>
+  </div>
+</div>
+
+<main>
+  <section class="hero">
+    <div class="recitation-note" role="note">
+      <strong data-i18n="note.title">قبل التسجيل</strong>
+      <p data-i18n="note.body"></p>
+    </div>
+
+    <div id="modelStatus" class="status"></div>
+    <div id="quranStatus" class="status subtle"></div>
+    <progress id="dlProgress" value="0" max="100" hidden></progress>
+
+    <button id="micBtn" class="mic-btn" disabled data-i18n-aria="mic.aria">
+      <svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"></rect>
+        <path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+      </svg>
+    </button>
+    <button id="stopBtn" class="stop-btn" hidden data-i18n="mic.stop">إيقاف</button>
+
+    <div id="liveStatus" class="status subtle" aria-live="polite"></div>
+    <canvas id="liveWave" class="live-wave" hidden></canvas>
+    <div class="live-box">
+      <div class="live-label" data-i18n="live.label">الفونيمات المسموعة</div>
+      <div id="livePhonemes" class="live-phonemes" dir="rtl" aria-live="polite"></div>
+    </div>
+    <audio id="playback" controls hidden></audio>
+  </section>
+
+  <details id="settingsPanel" class="card settings">
+    <summary data-i18n="settings.summary">إعدادات القراءة والتصحيح</summary>
+    <p class="section-note" data-i18n="settings.note">
+      تُستخدم هذه الإعدادات في النسخة المرجعية التي تُقارن بها تلاوتك.
+      النموذج مُدرَّب على مستوى الفونيمات فقط.
+    </p>
+    <div id="moshafForm" class="moshaf-form subtle"></div>
+    <div class="row">
+      <button id="resetMoshafBtn" class="secondary" data-i18n="settings.reset">
+        استعادة الافتراضي
+      </button>
+      <span class="spacer"></span>
+      <span id="cacheInfo" class="subtle"></span>
+      <button id="clearCacheBtn" class="secondary" hidden
+              data-i18n="settings.clearCache">حذف الملفات المحفوظة</button>
+    </div>
+    <div class="row">
+      <label class="subtle" for="errRatio">
+        <span data-i18n="settings.errRatio">نسبة الأخطاء في البحث</span>
+        (<span id="errRatioVal">0.10</span>):
+      </label>
+      <input type="range" id="errRatio" min="0" max="0.4" step="0.01" value="0.1">
+      <label class="file-label subtle" for="fileInput"
+             data-i18n="settings.upload">أو ارفع ملفًا صوتيًا</label>
+      <input type="file" id="fileInput" accept="audio/*" class="subtle">
+    </div>
+  </details>
+
+  <div id="searchStatus" class="status subtle"></div>
+
+  <section id="resultSection" class="case-card" hidden>
+    <div class="case-head">
+      <span id="bestTitle" class="case-num" data-i18n="result.best">أفضل نتيجة</span>
+      <span id="bestMeta" class="case-label"></span>
+    </div>
+    <div id="bestAya" class="aya" dir="rtl"></div>
+    <div class="full-label" id="fullAyaLabel" hidden
+         data-i18n="result.fullContext">الآية كاملة للسياق</div>
+    <div id="fullAya" class="full-aya" dir="rtl" hidden></div>
+    <div id="bestExplain" class="errors"></div>
+  </section>
+
+  <section id="othersSection" class="card" hidden>
+    <h2 data-i18n="result.otherHeading">نتائج البحث الأخرى</h2>
+    <div id="otherResults"></div>
+  </section>
+
+  <div id="hlWarning" class="warning" hidden
+       data-i18n="warn.highlight">
+    هذا المتصفح لا يدعم CSS Custom Highlight API، لذا لن تظهر التمييزات
+    الدقيقة داخل الآية. ستظهر الأخطاء في البطاقات أدناه.
+  </div>
+
+  <footer class="foot">
+    <div data-i18n="footer.text">
+      يعمل النموذج بالكامل على جهازك — لا يُرفع الصوت إلى أي خادم.
+    </div>
+    <nav class="foot-links" aria-label="Project links">
+      <a href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1"
+         target="_blank" rel="noopener noreferrer"
+         data-i18n="links.model">النموذج على Hugging Face</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/obadx/quran-muaalem"
+         target="_blank" rel="noopener noreferrer"
+         data-i18n="links.repo">المشروع على GitHub</a>
+    </nav>
+  </footer>
+</main>
+
+<script type="module" src="app.js?v=bilingual-1"></script>
+</body>
+</html>

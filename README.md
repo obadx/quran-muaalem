@@ -39,12 +39,10 @@
 [discord-url]: https://discord.gg/hJWW6fCH
 
 <div align="center" style="background-color: #f0f8ff; border-left: 5px solid #4CAF50; padding: 15px; margin: 20px 0; border-radius: 5px;">
-  <h3 style="color: #2c3e50; margin-top: 0;">📖 رابط لتجربة المعلم القرآني</h3>
-  <p style="margin: 10px 0;">يرجى الضغط على للتجربة:</p>
-  <a href="https://662a040e1863a5445c.gradio.live" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">الرابط</a>
-  <p style="background-color: #ffeb3b; padding: 8px; border-radius: 3px; display: inline-block; margin: 10px 0;">
-    ⚠️ <strong>تنبيه:</strong> هذا الرابط سينتهي في <span style="color: #d32f2f; font-weight: bold;">27 أغسطس 2025</span>
-  </p>
+  <h3 style="color: #2c3e50; margin-top: 0;">📖 جرّب المعلم القرآني</h3>
+  <p style="margin: 10px 0;">تطبيق LiteRT يعمل بالكامل على جهازك — لا يُرفع الصوت إلى أي خادم.</p>
+  <a href="https://obadx.github.io/quran-muaalem/" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">افتح التطبيق على GitHub Pages</a>
+  <a href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">نموذج Hugging Face</a>
 </div>
 
 [![ALT_TEXT](https://img.youtube.com/vi/CsFoznO08-Q/0.jpg)](https://www.youtube.com/watch?v=CsFoznO08-Q)
