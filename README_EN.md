@@ -70,6 +70,7 @@
 - [Interactive OpenAPI Documentation](#interactive-openapi-documentation)
 - [Contact](#contact)
 - [License](#license)
+- [Changelog](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md)
 
 ## AI Advisory Notice
 
@@ -78,6 +79,12 @@
 > **العربية:** هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
 
 The Arabic text controls in case of any discrepancy.
+
+> ⚠️ **0.4.0 upgrade warning:** This release requires
+> `quran-transcript>=0.7.1` and changes the `/correct-recitation` `errors`
+> field to the direct `list[quran_transcript.ReciterError]`. Read the
+> [changelog and migration guide](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md)
+> before updating clients. Python 3.10–3.15 are supported; 3.15 is tested in CI.
 
 ## Features
 
@@ -153,6 +160,8 @@ sudo apt-get install -y ffmpeg libsndfile1 portaudio19-dev
 # Install Python packages
 pip install quran-muaalem librosa "numba>=0.61.2"
 ```
+
+Quran Muaalem supports Python 3.10+, and CI tests Python 3.10–3.15.
 
 ## Basic Usage Example
 
@@ -410,6 +419,9 @@ Settings are located in `src/quran_muaalem/engine/settings.py`:
 | `workers_per_device` | int | `1` | Number of workers per device |
 | `timeout` | float | `90.0` | Request timeout in seconds |
 
+With `accelerator=cpu`, the model is loaded in `float32` automatically. The
+engine also uses `ffmpeg` as a fallback for phone formats such as M4A/AAC/AMR.
+
 ---
 
 ## App Settings
@@ -476,7 +488,7 @@ These attributes define the recitation rules for Hafs reading. All fields are op
 | `sakt_maleeyah` | وجه قوله {ماليه هلك} بالحاقة | `sakt` (سكت), `waqf` (وقف), `idgham` (إدغام) | `waqf` | How to recite 'maaliyah halak' in Surah Al-Haqqah |
 | `between_anfal_and_tawba` | وجه بين الأنفال والتوبة | `waqf` (وقف), `sakt` (سكت), `wasl` (وصل) | `waqf` | How to recite the transition between Surah Al-Anfal and Surah At-Tawbah |
 | `noon_and_yaseen` | الإظهار في النون | `izhar` (إظهار), `idgham` (إدغام) | `izhar` | Idgham of noon in Ya-Sin and Noon wal-Qalam |
-| `yaa_athan` | إثبات الياء وحذفها وقفا | `wasl` (وصل), `hadhf` (حذف), `ithbat` (إثبات) | `wasl` | Affirmation or deletion of yaa in {آتاني} in Surah An-Naml |
+| `yaa_ataan` | إثبات الياء وحذفها وقفا | `wasl` (وصل), `hadhf` (حذف), `ithbat` (إثبات) | `wasl` | Affirmation or deletion of yaa in {آتاني} in Surah An-Naml |
 | `start_with_ism` | وجه البدأ بكلمة {الاسم} | `wasl` (وصل), `lism` (لسم), `alism` (ألسم) | `wasl` | Ruling on starting with the word 'al-ism' in Surah Al-Hujurat |
 | `yabsut` | السين والصاد في {يقبض ويبسط} | `seen` (سين), `saad` (صاد) | `seen` | Pronunciation in Surah Al-Baqarah |
 | `bastah` | السين والصاد في {بسطة} | `seen` (سين), `saad` (صاد) | `seen` | Pronunciation in Surah Al-A'raf |
@@ -500,29 +512,19 @@ These attributes define the recitation rules for Hafs reading. All fields are op
 
 ## Tajweed Rules
 
-Tajweed rules used in error analysis. Imported from `quran_transcript.phonetics.tajweed_rulses`:
+The `rule_type` field in `ExplainedTajweedRule` is a `TajweedRuleType` IntEnum
+from `quran_transcript.phonetics.tajweed_rulses`, serialized as an integer.
 
-| Rule | Arabic | Check Type | Reference Length | Description |
-|------|--------|------------|------------------|-------------|
-| `Qalqalah` | قلقة | `match` | 0 | Qalqalah - echoing vibration when pronouncing a silent letter |
-| `NormalMaddRule` | المد الطبيعي | `count` | 2 | Natural madd that occurs naturally in a word |
-| `MonfaselMaddRule` | المد المنفصل | `count` | 4 | Separated madd between two words |
-| `MottaselMaddRule` | المد المتصل | `count` | 4 | Connected madd within a word |
-| `MottaselMaddPauseRule` | المد المتصل وقفا | `count` | 4 | Connected madd when stopping |
-| `LazemMaddRule` | المد اللازم | `count` | 6 | Required madd in specific letters (such as the meem in Alif-Lam-Meem) |
-| `AaredMaddRule` | المد العارض للسكون | `count` | 4 | Temporary madd that appears when stopping on a specific word |
-| `LeenMaddRule` | مد اللين | `count` | 4 | Leen madd for silent waw and yaa preceded by a letter with fatha |
+Current values include:
 
-### Tajweed Rule Types Explained
+| Group | Values |
+|-------|--------|
+| Madd | `NORMAL_MADD` (1), `LAZIM_MADD` (2), `ELEWAD_MADD` (3), `MONFASEL_MADD` (4), `MOTTASEL_MADD` (5), `LEEN_MADD` (6), `AARED_MADD` (7) |
+| Noon and meem | `IZHAR_NOON` (13), `IDGHAM_GONNAH_NOON` (14), `IQLAB_NOON` (15), `IKHFAA_NOON` (16), `IZHAR_MEEM` (17), `IDGHAM_MEEM` (18), `IKHFAA_MEEM` (19), `MOSHADAD_NOON` (20), `MOSHADAD_MEEM` (21) |
+| Other rules | `IDGHAM_KAMEL` (22), `IZHAR` (23), `TASHDEED` (24), `TASHEEL` (27), `QALQALAH` (28), plus hamzat wasl and iltiqaa sakinayn rules |
 
-1. **Qalqalah (قلقة)**: An echoing vibration when pronouncing a silent letter, occurring in the qalqalah letters: ق (qaf), ط (ta), ب (ba), ج (jim), د (dal)
-2. **NormalMaddRule (المد الطبيعي)**: The natural madd that occurs in a word naturally, with a length of two counts
-3. **MonfaselMaddRule (المد المنفصل)**: The madd between two words when one word ends with a madd letter
-4. **MottaselMaddRule (المد المتصل)**: The madd within a word between madd letters
-5. **MottaselMaddPauseRule (المد المتصل وقفا)**: The connected madd when stopping on a specific word
-6. **LazemMaddRule (المد اللازم)**: The required madd in specific letters such as the meem in {الم} and the hamza in {ءآل}
-7. **AaredMaddRule (المد العارض للسكون)**: The madd that appears when stopping due to sukun (silence)
-8. **LeenMaddRule (مد اللين)**: The leen madd for silent waw and yaa preceded by a letter with fatha (opening vowel)
+> See `TajweedRuleType` in the `quran-transcript` package for the complete
+> numeric mapping.
 
 ---
 
@@ -751,17 +753,25 @@ curl -X 'POST' \
       "preditected_ph": "اا",
       "expected_len": 6,
       "predicted_len": 2,
+      "expected_tashkeel": null,
+      "predicted_tashkeel": null,
       "ref_tajweed_rules": [
         {
           "name": {"ar": "المد اللازم", "en": "Lazem Madd"},
-          "golden_len": 6,
-          "correctness_type": "count",
-          "tag": "alif"
+          "description": {"ar": "", "en": ""},
+          "rule_type": 2,
+          "correctness": "count",
+          "ph_pivot": [7, 13],
+          "ph_deps": [[13, 17]],
+          "tag": "",
+          "uth_pivot": [1, 2],
+          "uth_deps": [[2, 4]],
+          "golden_len": 6
         }
       ],
-      "inserted_tajweed_rules": null,
-      "replaced_tajweed_rules": null,
-      "missing_tajweed_rules": null
+      "inserted_tajweed_rules": [],
+      "replaced_tajweed_rules": [],
+      "missing_tajweed_rules": []
     },
     {
       "uthmani_pos": [3, 4],
@@ -770,19 +780,27 @@ curl -X 'POST' \
       "speech_error_type": "replace",
       "expected_ph": "ممممِ",
       "preditected_ph": "ممِ",
-      "expected_len": 6,
-      "predicted_len": 2,
+      "expected_len": 2,
+      "predicted_len": 1.0,
+      "expected_tashkeel": null,
+      "predicted_tashkeel": null,
       "ref_tajweed_rules": [
         {
-          "name": {"ar": "المد اللازم", "en": "Lazem Madd"},
-          "golden_len": 6,
-          "correctness_type": "count",
-          "tag": "yaa"
+          "name": {"ar": "إدغام الميم الساكنة", "en": "Idgham for Sakin Meem"},
+          "description": {"ar": "", "en": ""},
+          "rule_type": 18,
+          "correctness": "count",
+          "ph_pivot": [13, 17],
+          "ph_deps": [[13, 13]],
+          "tag": "",
+          "uth_pivot": [2, 4],
+          "uth_deps": [[1, 2]],
+          "golden_len": 2
         }
       ],
-      "inserted_tajweed_rules": null,
-      "replaced_tajweed_rules": null,
-      "missing_tajweed_rules": null
+      "inserted_tajweed_rules": [],
+      "replaced_tajweed_rules": [],
+      "missing_tajweed_rules": []
     },
     {
       "uthmani_pos": [3, 4],
@@ -793,17 +811,25 @@ curl -X 'POST' \
       "preditected_ph": "ۦۦ",
       "expected_len": 6,
       "predicted_len": 2,
+      "expected_tashkeel": null,
+      "predicted_tashkeel": null,
       "ref_tajweed_rules": [
         {
           "name": {"ar": "المد اللازم", "en": "Lazem Madd"},
-          "golden_len": 6,
-          "correctness_type": "count",
-          "tag": "yaa"
+          "description": {"ar": "", "en": ""},
+          "rule_type": 2,
+          "correctness": "count",
+          "ph_pivot": [18, 24],
+          "ph_deps": [[24, 25]],
+          "tag": "",
+          "uth_pivot": [3, 4],
+          "uth_deps": [[3, 4]],
+          "golden_len": 6
         }
       ],
-      "inserted_tajweed_rules": null,
-      "replaced_tajweed_rules": null,
-      "missing_tajweed_rules": null
+      "inserted_tajweed_rules": [],
+      "replaced_tajweed_rules": [],
+      "missing_tajweed_rules": []
     }
   ]
 }
@@ -815,12 +841,14 @@ curl -X 'POST' \
 - **predicted_phonemes**: Phonemes predicted from the audio
 - **reference_phonemes**: Reference phonemes from the Quranic text using moshaf attributes
 - **uthmani_text**: Matching Uthmani script text
-- **errors**: List of detected errors, each error contains:
-  - **error_type**: Type of error (`tajweed` = tajweed error, `normal` = normal error, `tashkeel` = diacritics error)
-  - **speech_error_type**: Type of speech error (`insert` = insertion, `delete` = deletion, `replace` = replacement)
-  - **expected_ph/predicted_ph**: Expected and predicted phonemes
-  - **expected_len/predicted_len**: Expected and predicted length (for madd rules like madd lazem)
-  - **ref_tajweed_rules**: Reference tajweed rules that should be applied
+- **errors**: Direct `quran_transcript.ReciterError` objects from `explain_error`; each error contains:
+  - **error_type**: Type of error (`tajweed`, `normal`, or `tashkeel`)
+  - **speech_error_type**: Type of speech error (`insert`, `delete`, or `replace`)
+  - **expected_ph / preditected_ph**: Expected and predicted phonemes (`preditected_ph` is the library's original field name)
+  - **expected_len / predicted_len**: Integer lengths; `-1` means not applicable. The library may emit an integral float such as `1.0` in some cases
+  - **expected_tashkeel / predicted_tashkeel**: Expected and heard diacritics (`fatha`, `dama`, `kasra`, `skoon`, or `null`)
+  - **ref_tajweed_rules / inserted_tajweed_rules / replaced_tajweed_rules / missing_tajweed_rules**: Tajweed rule lists; empty lists are `[]`
+  - Each rule contains **name**, **description**, **rule_type** (an integer `TajweedRuleType`), **correctness** (`match`, `count`, or `descriptive`), **ph_pivot**, **ph_deps**, **tag**, **uth_pivot**, **uth_deps**, and **golden_len**
 
 ---
 

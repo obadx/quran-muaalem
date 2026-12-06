@@ -2,11 +2,16 @@
 
 هذا المشروع حزمة بايثون مع واجهة Gradio اختيارية. الحزمة الأساسية موجودة في `src/quran_muaalem/` وتعتمد على `quran-transcript` لإنشاء الرسم الصوتي المرجعي.
 
+> ⚠️ **الترقية إلى 0.4.0:** يتطلب الإصدار `quran-transcript>=0.7.1` ويغيّر شكل
+> `errors` في `/correct-recitation` إلى `list[quran_transcript.ReciterError]`
+> مباشرة. راجع
+> [سجل التغييرات ودليل الترقية](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
+
 ## المتطلبات
 
 حسب `README.md` و `pyproject.toml`:
 
-- بايثون 3.10+
+- بايثون 3.10+ (يُختبر 3.10–3.15 في CI)
 - أدوات نظامية للصوت (حسب الاستخدام):
   - `ffmpeg` لفك ترميز الصوت
   - `libsndfile1` و `portaudio19-dev` عند التعامل مع إدخال/إخراج الصوت (مذكورة في `README.md`)

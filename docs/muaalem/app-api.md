@@ -1,5 +1,12 @@
 # واجهة برمجة التطبيقات (API)
 
+> ⚠️ **تغيير كاسر في 0.4.0:** حقل `errors` في `/correct-recitation` أصبح
+> `list[quran_transcript.ReciterError]` مباشرة. تغيّر `correctness_type` إلى
+> `correctness`، وأصبحت `expected_len` و`predicted_len` أعدادًا صحيحة (`-1`
+> تعني عدم الانطباق)، وأُضيفت حقول `expected_tashkeel` و`predicted_tashkeel`
+> وتفاصيل قواعد التجويد. راجع
+> [دليل الترقية](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md).
+
 ## المتطلبات
 
 تثبيت الحزمة مع إضافة `engine`:
@@ -104,6 +111,20 @@ curl -X POST "http://localhost:8001/correct-recitation" \
 - `error_ratio` — نسبة الخطأ للبحث
 - `moshaf` — حقول مصحف متعددة (انظر جدول الخصائص)
 
+**الاستجابة:**
+- `errors` هي `list[quran_transcript.ReciterError]` مباشرة من
+  `quran_transcript.explain_error`.
+- كل خطأ يحتوي على `expected_len` و`predicted_len` كأعداد صحيحة (`-1` تعني عدم
+  الانطباق، وقد ترجع المكتبة قيمة عشرية مثل `1.0`)، و`expected_tashkeel`
+  و`predicted_tashkeel`، وقوائم
+  `ref_tajweed_rules` و`inserted_tajweed_rules` و`replaced_tajweed_rules`
+  و`missing_tajweed_rules` (فارغة `[]` عند عدم وجود قواعد).
+- كل قاعدة تجويد تحتوي على `name`, `description`, `rule_type` (عدد صحيح من
+  `TajweedRuleType`), `correctness`, `ph_pivot`, `ph_deps`, `tag`,
+  `uth_pivot`, `uth_deps`, `golden_len`.
+- يتم تمرير رقم السورة المطابقة إلى `quran_phonetizer` تلقائيًا عبر `sura_idx`
+  لتطبيق القواعد الخاصة بالسورة.
+
 ### 4. `/transcript` — نسخ الصوت
 
 نسخ الصوت إلى نص صوتي (وكيل للمحرك):
@@ -127,7 +148,7 @@ curl -X POST "http://localhost:8001/transcript" \
 | `madd_mottasel_waqf` | مقدار المد المتصل وقفا | `4`, `5`, `6` | `4` | مقدار المد المتصل عند الوقف لقراءة حفص |
 | `madd_aared_len` | مقدار المد العارض | `2`, `4`, `6` | `4` | مقدار مد العارض للسكون |
 | `madd_alleen_len` | مقدار مد اللين | `2`, `4`, `6` | `None` | مقدار مد اللين عند الوقف (يختصر إلى madd_aared_len) |
-| `ghonna_lam_and_raa` | غنة اللام و الراء | `ghonna` (غنة), `no_ghonna` (لا غنة) | `no_غنة` | الغنة في إدغام النون مع اللام والراء |
+| `ghonna_lam_and_raa` | غنة اللام و الراء | `ghonna` (غنة), `no_ghonna` (لا غنة) | `no_ghonna` | الغنة في إدغام النون مع اللام والراء |
 | `meem_aal_imran` | ميم آل عمران | `waqf` (وقف), `wasl_2` (فتح الميم ومدها حركتين), `wasl_6` (فتح الميم ومدها ستة حركات) | `waqf` | طريقة قراءة {الم الله} في حالة الوصل |
 | `madd_yaa_alayn_alharfy` | مقدار المد اللازم الحرفي للعين | `2`, `4`, `6` | `6` | مقدار المد الحرفي اللازم لحرف العين |
 | `saken_before_hamz` | الساكن قبل الهمز | `tahqeek` (تحقيق), `general_sakt` (سكت عام), `local_sakt` (سكت خاص) | `tahqeek` | كيفية قراءة الساكن قبل الهمز |
@@ -138,7 +159,7 @@ curl -X POST "http://localhost:8001/transcript" \
 | `sakt_maleeyah` | وجه قوله {ماليه هلك} بالحاقة | `sakt` (سكت), `waqf` (وقف), `idgham` (إدغام) | `waqf` | كيفية قراءة ماليه هلك في سورة الحاقة |
 | `between_anfal_and_tawba` | وجه بين الأنفال والتوبة | `waqf` (وقف), `sakt` (سكت), `wasl` (وصل) | `waqf` | كيفية قراءة نهاية الأنفال وبداية التوبة |
 | `noon_and_yaseen` | الإظهار في النون | `izhar` (إظهار), `idgham` (إدغام) | `izhar` | إدغام النون في يس ون والقلم |
-| `yaa_athan` | إثبات الياء وحذفها وقفا | `wasl` (وصل), `hadhf` (حذف), `ithbat` (إثبات) | `wasl` | إثبات أو حذف الياء في {آتاني} بالنمل |
+| `yaa_ataan` | إثبات الياء وحذفها وقفا | `wasl` (وصل), `hadhf` (حذف), `ithbat` (إثبات) | `wasl` | إثبات أو حذف الياء في {آتاني} بالنمل |
 | `start_with_ism` | وجه البدأ بكلمة {الاسم} | `wasl` (وصل), `lism` (لسم), `alism` (ألسم) | `wasl` | حكم البدأ بكلمة الاسم في الحجرات |
 | `yabsut` | السين والصاد في {يقبض ويبسط} | `seen` (سين), `saad` (صاد) | `seen` | النطق في سورة البقرة |
 | `bastah` | السين والصاد في {بسطة} | `seen` (سين), `saad` (صاد) | `seen` | النطق في سورة الأعراف |

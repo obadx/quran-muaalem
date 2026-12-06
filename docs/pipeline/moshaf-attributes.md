@@ -18,6 +18,8 @@
 - `REQUIRED_MOSHAF_FIELDS` يحدد الحقول الظاهرة في الواجهة.
 - `create_gradio_input_for_field(...)` يبني عناصر الإدخال من `MoshafAttributes.model_fields`.
 - `get_arabic_name(...)` و `get_arabic_attributes(...)` تضيفان تسميات عربية للحقول.
+- `get_moshaf_literal_values(...)` تتعامل مع `Literal` و`Optional[Literal]` معًا،
+  ومنها `madd_alleen_len`.
 
 ## توليد توثيق تلقائي
 

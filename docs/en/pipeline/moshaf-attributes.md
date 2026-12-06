@@ -18,6 +18,8 @@ In `src/quran_muaalem/gradio_app.py`:
 - `REQUIRED_MOSHAF_FIELDS` enumerates the attributes exposed in the UI.
 - `create_gradio_input_for_field(...)` introspects `MoshafAttributes.model_fields` and builds inputs.
 - `get_arabic_name(...)` and `get_arabic_attributes(...)` provide label metadata.
+- `get_moshaf_literal_values(...)` handles both `Literal` and `Optional[Literal]`
+  fields, including `madd_alleen_len`.
 
 ## Programmatic docs
 

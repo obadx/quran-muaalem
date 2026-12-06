@@ -43,4 +43,15 @@ moshaf = MoshafAttributes(rewaya="hafs", madd_monfasel_len=4, madd_mottasel_len=
 phonetic = quran_phonetizer(uthmani_ref, moshaf, remove_spaces=True)
 ```
 
+يمكن تمرير `sura_idx` لتطبيق القواعد الخاصة بالسورة، مثل `ضَعْفًا` في الروم:
+
+```python
+phonetic = quran_phonetizer(
+    uthmani_ref,
+    moshaf,
+    remove_spaces=True,
+    sura_idx=30,
+)
+```
+
 `quran_phonetizer` موجودة في `quran-transcript/src/quran_transcript/phonetics/phonetizer.py`.
