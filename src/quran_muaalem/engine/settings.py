@@ -1,7 +1,8 @@
 from typing import Literal
+
+import torch
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-import torch
 
 
 class EngineSettings(BaseSettings):

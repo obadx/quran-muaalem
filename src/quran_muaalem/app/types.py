@@ -68,8 +68,7 @@ class CorrectRecitationResponse(BaseModel):
     uthmani_text: str = Field(description="Matched Uthmani text snippet")
     errors: list[ReciterError] = Field(
         description=(
-            "Recitation errors returned directly by "
-            "quran_transcript.explain_error"
+            "Recitation errors returned directly by quran_transcript.explain_error"
         )
     )
 
@@ -77,12 +76,8 @@ class CorrectRecitationResponse(BaseModel):
 class CorrectRecitationNoMatchResponse(BaseModel):
     """Response returned when no matching Quran span is found."""
 
-    predicted_phonemes: str = Field(
-        description="Phonetic text from audio prediction"
-    )
-    message: str = Field(
-        description="Reason why matching failed"
-    )
+    predicted_phonemes: str = Field(description="Phonetic text from audio prediction")
+    message: str = Field(description="Reason why matching failed")
 
 
 def correct_recitation_form_dependency(default_moshaf=DEFAULT_MOSHAF):
