@@ -170,7 +170,7 @@ def main() -> None:
     print(f"Fetching quran-transcript {version} from PyPI...")
     url = f"https://pypi.org/pypi/quran-transcript/{version}/json"
     request = urllib.request.Request(url, headers={"User-Agent": "quran-muaalem-web"})
-    with urllib.request.urlopen(request) as response:
+    with urllib.request.urlopen(request, timeout=60) as response:
         metadata = json.load(response)
 
     wheels = [
@@ -191,7 +191,8 @@ def main() -> None:
             urllib.request.Request(
                 wheel_meta["url"],
                 headers={"User-Agent": "quran-muaalem-web"},
-            )
+            ),
+            timeout=120,
         ) as response:
             data = response.read()
         actual_sha = hashlib.sha256(data).hexdigest()
