@@ -42,6 +42,7 @@
   <h3 style="color: #2c3e50; margin-top: 0;">📖 جرّب المعلم القرآني</h3>
   <p style="margin: 10px 0;">تطبيق LiteRT يعمل بالكامل على جهازك — لا يُرفع الصوت إلى أي خادم.</p>
   <a href="https://obadx.github.io/quran-muaalem/" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">افتح التطبيق على GitHub Pages</a>
+  <a href="https://huggingface.co/spaces/obadx/muaalem-fastconformer-base-v1-demo" style="display: inline-block; background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">جرّبه على Hugging Face Spaces</a>
   <a href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">نموذج Hugging Face</a>
 </div>
 

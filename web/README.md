@@ -41,6 +41,29 @@ uv run python web/tools/update_quran_transcript.py \
 
 but only if you are certain the Moshaf schema did not change.
 
+## Hugging Face Space
+
+The demo is also published as a free Static Space:
+
+```text
+https://huggingface.co/spaces/obadx/muaalem-fastconformer-base-v1-demo
+https://obadx-muaalem-fastconformer-base-v1-demo.static.hf.space
+```
+
+Hugging Face Static Spaces with a build command currently require build
+credits. This account is on the free plan, so the Space is a prebuilt static
+upload rather than a build-from-git Space.
+
+Sync the app and the Space card after frontend changes:
+
+```bash
+set -a; source ../streaming-train/.env; set +a
+uv run --with huggingface_hub python web/tools/sync_hf_space.py
+```
+
+The script uploads only the runtime app files; it does not upload
+`web/tools/`, this README, or the quran-transcript updater.
+
 ## Test locally
 
 ```bash

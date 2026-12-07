@@ -43,6 +43,7 @@
   <h3 style="color: #2c3e50; margin-top: 0;">📖 Try the Quran Muaalem Demo</h3>
   <p style="margin: 10px 0;">A fully on-device LiteRT app — audio is never uploaded to a server.</p>
   <a href="https://obadx.github.io/quran-muaalem/" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">Open the GitHub Pages demo</a>
+  <a href="https://huggingface.co/spaces/obadx/muaalem-fastconformer-base-v1-demo" style="display: inline-block; background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">Try it on Hugging Face Spaces</a>
   <a href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 10px 0;">Hugging Face model</a>
 </div>
 
