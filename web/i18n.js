@@ -52,7 +52,7 @@ const STRINGS = {
     "quran.wheel": "تثبيت حزمة quran-transcript داخل المتصفح…",
     "quran.index": "تهيئة البحث الصوتي في القرآن…",
     "quran.ready": "حزمة quran-transcript جاهزة (تعمل داخل المتصفح)",
-    "quran.readyInfo": "البحث والتصحيح جاهزان (quran-transcript 0.7.1)",
+    "quran.readyInfo": "البحث والتصحيح جاهزان (quran-transcript {version})",
     "quran.failed": "فشل تحميل quran-transcript: {message}",
     "quran.notReady": "quran-transcript غير جاهز بعد",
 
@@ -189,7 +189,7 @@ const STRINGS = {
     "quran.wheel": "Installing quran-transcript in the browser…",
     "quran.index": "Initializing the Quran phonetic search index…",
     "quran.ready": "The quran-transcript package is ready (running in the browser)",
-    "quran.readyInfo": "Search and correction ready (quran-transcript 0.7.1)",
+    "quran.readyInfo": "Search and correction ready (quran-transcript {version})",
     "quran.failed": "quran-transcript failed to load: {message}",
     "quran.notReady": "quran-transcript is not ready yet",
 

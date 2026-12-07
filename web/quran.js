@@ -1,5 +1,6 @@
-// Pyodide bridge: runs the REAL quran-transcript 0.7.1 package in the
-// browser — PhoneticSearch, quran_phonetizer, explain_error.
+// Pyodide bridge: runs the REAL quran-transcript package in the browser —
+// PhoneticSearch, quran_phonetizer, explain_error.
+export const QURAN_TRANSCRIPT_VERSION = "0.7.2";
 let pyodide = null;
 let ready = false;
 
@@ -28,9 +29,10 @@ export async function initQuran(update) {
   // deps=False: numpy/pydantic-levenstein handled above; fuzzysearch and
   // xmltodict installed above; the C `Levenshtein` dependency is provided
   // by our pure-Python shim just below (validated opcode-for-opcode).
-  await micropip.install("data/quran_transcript-0.7.1-py3-none-any.whl", {
-    deps: false,
-  });
+  await micropip.install(
+    `data/quran_transcript-${QURAN_TRANSCRIPT_VERSION}-py3-none-any.whl`,
+    { deps: false }
+  );
 
   // Pure-python Levenshtein port (C ext is unavailable under Pyodide).
   // ?v= busts stale browser caches when the port changes.

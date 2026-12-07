@@ -10,6 +10,7 @@ import {
   quranExplain,
   quranMoshafSchema,
   quranMoshafDefaults,
+  QURAN_TRANSCRIPT_VERSION,
 } from "./quran.js";
 import { MicRecorder, fileToPcm, pcmToWavBlob } from "./audio.js";
 import {
@@ -70,6 +71,7 @@ const state = {
   results: [],
   selected: 0,
   explanation: null,
+  activeErrorIndex: null,
   status: {},
   diagnostics: {},
   moshafSchema: null,
@@ -463,7 +465,9 @@ async function boot() {
   )
     .then(() => {
       state.quranReady = true;
-      setStatus("quranStatus", "quran.readyInfo");
+      setStatus("quranStatus", "quran.readyInfo", {
+        version: QURAN_TRANSCRIPT_VERSION,
+      });
       if (!state.moshafSchema) {
         state.moshafSchema = quranMoshafSchema();
         state.moshafDefaults = quranMoshafDefaults();
@@ -558,6 +562,7 @@ async function startRecording() {
   state.results = [];
   state.selected = 0;
   state.explanation = null;
+  state.activeErrorIndex = null;
   $("resultSection").hidden = true;
   $("othersSection").hidden = true;
   clearStatus("searchStatus");
@@ -644,6 +649,7 @@ $("fileInput").addEventListener("change", async (event) => {
     state.results = [];
     state.selected = 0;
     state.explanation = null;
+    state.activeErrorIndex = null;
     $("resultSection").hidden = true;
     $("othersSection").hidden = true;
     clearStatus("searchStatus");
@@ -713,6 +719,7 @@ async function runSearch(phonemesText) {
   }
   state.searching = true;
   state.explanation = null;
+  state.activeErrorIndex = null;
   setStatus("searchStatus", "search.searching");
   try {
     const ratio = Number($("errRatio").value);
@@ -774,6 +781,7 @@ function selectResult(index) {
   const result = state.results[index];
   if (!result) return;
   state.selected = index;
+  state.activeErrorIndex = null;
   document.querySelectorAll(".result-item").forEach((item) => {
     item.classList.toggle("active", Number(item.dataset.index) === index);
   });
@@ -810,6 +818,7 @@ function selectResult(index) {
 function clearHighlights() {
   if (window.CSS && CSS.highlights) {
     CSS.highlights.delete("rt-error");
+    CSS.highlights.delete("rt-error-active");
     CSS.highlights.delete("rt-rule");
   }
 }
@@ -823,6 +832,26 @@ function makeRange(textNode, start, end) {
   range.setStart(textNode, s);
   range.setEnd(textNode, e);
   return range;
+}
+
+function makeErrorRange(textNode, start, end) {
+  const length = textNode.length;
+  if (!length) return null;
+  let s = Math.max(0, Math.min(start, length));
+  let e = Math.max(s, Math.min(end, length));
+  if (s === e) {
+    // Insertions can have an empty Uthmani span. Point at the nearest
+    // character instead of doing nothing.
+    if (s < length) {
+      e = s + 1;
+    } else if (s > 0) {
+      s -= 1;
+      e = s + 1;
+    } else {
+      return null;
+    }
+  }
+  return makeRange(textNode, s, e);
 }
 
 function ruleChip(rule) {
@@ -847,6 +876,12 @@ function renderAya(explanation) {
   container.replaceChildren();
   clearHighlights();
 
+  const errors = [...explanation.errors].sort(
+    (a, b) =>
+      a.uthmani_pos[0] - b.uthmani_pos[0] ||
+      a.uthmani_pos[1] - b.uthmani_pos[1]
+  );
+
   const textNode = document.createTextNode(uthmani);
   container.appendChild(textNode);
 
@@ -859,11 +894,15 @@ function renderAya(explanation) {
 
   if (supportsHighlights) {
     const errorHighlight = new Highlight();
-    for (const error of explanation.errors) {
-      const range = makeRange(textNode, error.uthmani_pos[0], error.uthmani_pos[1]);
+    for (const error of errors) {
+      const range = makeErrorRange(
+        textNode,
+        error.uthmani_pos[0],
+        error.uthmani_pos[1]
+      );
       if (range) errorHighlight.add(range);
     }
-    if (explanation.errors.length) CSS.highlights.set("rt-error", errorHighlight);
+    if (errors.length) CSS.highlights.set("rt-error", errorHighlight);
   }
 
   const full = $("fullAya");
@@ -879,7 +918,8 @@ function renderAya(explanation) {
 
   const panel = $("bestExplain");
   panel.replaceChildren();
-  if (!explanation.errors.length) {
+  if (!errors.length) {
+    state.activeErrorIndex = null;
     const ok = document.createElement("div");
     ok.className = "no-errors";
     ok.textContent = t("error.noErrors");
@@ -888,9 +928,54 @@ function renderAya(explanation) {
   }
 
   const arabic = getLang() === "ar";
-  explanation.errors.forEach((error, index) => {
+  const cards = [];
+  const setActiveError = (index, { scroll = false, toggle = false } = {}) => {
+    if (toggle && state.activeErrorIndex === index) {
+      state.activeErrorIndex = null;
+      cards.forEach((card) => card.classList.remove("active"));
+      if (supportsHighlights) CSS.highlights.delete("rt-error-active");
+      return;
+    }
+    state.activeErrorIndex = index;
+    cards.forEach((card, i) => {
+      card.classList.toggle("active", i === index);
+    });
+    if (supportsHighlights) {
+      const error = errors[index];
+      const range = makeErrorRange(
+        textNode,
+        error.uthmani_pos[0],
+        error.uthmani_pos[1]
+      );
+      if (range) {
+        const highlight = new Highlight();
+        highlight.add(range);
+        CSS.highlights.set("rt-error-active", highlight);
+      } else {
+        CSS.highlights.delete("rt-error-active");
+      }
+    }
+    if (scroll) {
+      container.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  errors.forEach((error, index) => {
     const card = document.createElement("div");
     card.className = `err-card type-${error.error_type}`;
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.addEventListener("click", (event) => {
+      if (event.target.closest("button.chip")) return;
+      setActiveError(index, { scroll: true, toggle: true });
+    });
+    card.addEventListener("keydown", (event) => {
+      if (event.target.closest("button.chip")) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        setActiveError(index, { scroll: true, toggle: true });
+      }
+    });
 
     const head = document.createElement("div");
     head.className = "err-head";
@@ -979,7 +1064,8 @@ function renderAya(explanation) {
         for (const rule of rules) {
           const chip = ruleChip(rule);
           if (chip.dataset.start !== undefined && supportsHighlights) {
-            chip.addEventListener("click", () => {
+            chip.addEventListener("click", (event) => {
+              event.stopPropagation();
               if (chip.classList.contains("active")) {
                 CSS.highlights.delete("rt-rule");
                 chip.classList.remove("active");
@@ -1017,7 +1103,18 @@ function renderAya(explanation) {
     }
 
     panel.appendChild(card);
+    cards.push(card);
   });
+
+  if (
+    state.activeErrorIndex !== null &&
+    state.activeErrorIndex >= 0 &&
+    state.activeErrorIndex < cards.length
+  ) {
+    setActiveError(state.activeErrorIndex);
+  } else {
+    state.activeErrorIndex = null;
+  }
 }
 
 function syncLanguageUi() {
