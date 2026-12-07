@@ -31,7 +31,7 @@
 [colab-badge]: https://img.shields.io/badge/Google%20Colab-Open%20in%20Colab-F9AB00?logo=google-colab&logoColor=white
 [colab-url]: https://colab.research.google.com/drive/1If0G9NtdXiSRu6PVGtIMvLwxizF2jspn?usp=sharing
 [hf-model-badge]: https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-blue
-[hf-model-url]: https://huggingface.co/obadx/muaalem-model-v3_0
+[hf-model-url]: https://huggingface.co/obadx/muaalem-model-v3_2
 [hf-dataset-badge]: https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset-orange
 [hf-dataset-url]: https://huggingface.co/datasets/obadx/muaalem-annotated-v3
 [arxiv-badge]: https://img.shields.io/badge/arXiv-Paper-<COLOR>.svg
