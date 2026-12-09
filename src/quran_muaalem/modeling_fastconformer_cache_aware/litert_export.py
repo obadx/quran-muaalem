@@ -534,17 +534,26 @@ def run_streaming(
     init_caches: CacheArrays,
     levels: Sequence[str],
 ) -> tuple[list[np.ndarray], int]:
-    """Run all chunks through the model and concatenate the logits."""
-    cache_ch, cache_t, cache_len = init_caches
-    per_level = [[] for _ in levels]
+    """Run all chunks through the model and concatenate the logits.
+
+    Supports both the original 3-cache / 11-head contract and optimized
+    pruned (1-head) or true KV-cache (4-cache) models. Uses zero-copy arena
+    cache ping-pong automatically when ``model_runner`` is a ``LiteRTCallable``.
+    """
+    if isinstance(model_runner, LiteRTCallable):
+        return model_runner.run_streaming_arena(chunks, init_caches, len(levels))
+
+    caches = tuple(init_caches)
+    n_levels = len(levels)
+    per_level = [[] for _ in range(n_levels)]
     encoder_len = 0
 
     for chunk in chunks:
-        outputs = model_runner(chunk[None, :, :], cache_ch, cache_t, cache_len)
-        for index in range(len(levels)):
+        outputs = model_runner(chunk[None, :, :], *caches)
+        for index in range(n_levels):
             per_level[index].append(outputs[index][0])
-        encoder_len = int(outputs[len(levels)][0])
-        cache_ch, cache_t, cache_len = outputs[len(levels) + 1 :]
+        encoder_len = int(outputs[n_levels][0])
+        caches = tuple(outputs[n_levels + 1 :])
 
     logits = [np.concatenate(parts, axis=0) for parts in per_level]
     return logits, encoder_len
@@ -621,6 +630,10 @@ class LiteRTCallable:
         self._interpreter.allocate_tensors()
         self.input_details = self._interpreter.get_input_details()
         self.output_details = self._interpreter.get_output_details()
+        self._input_shapes = [tuple(d["shape"]) for d in self.input_details]
+        self._input_indices = [d["index"] for d in self.input_details]
+        self._input_dtypes = [d["dtype"] for d in self.input_details]
+        self._output_indices = [d["index"] for d in self.output_details]
 
     def __call__(self, *inputs) -> list:
         """Run inference; one positional input per model input tensor."""
@@ -630,20 +643,93 @@ class LiteRTCallable:
             raise ValueError(
                 f"Model expects {len(self.input_details)} inputs, got {len(inputs)}."
             )
-        for detail, value in zip(self.input_details, inputs):
-            array = np.asarray(value, dtype=detail["dtype"])
-            # Fixed-shape models: set directly.  Resizing (which
-            # invalidates the tensor allocation) only when the caller
-            # needs a different shape, followed by re-allocation.
-            if tuple(array.shape) != tuple(detail["shape"]):
-                self._interpreter.resize_tensor_input(
-                    detail["index"], array.shape, strict=False
-                )
-                self._interpreter.allocate_tensors()
-            self._interpreter.set_tensor(detail["index"], array)
+        arrays = [
+            np.asarray(value, dtype=dtype)
+            for dtype, value in zip(self._input_dtypes, inputs)
+        ]
+        resized = False
+        for index, expected_shape, array in zip(
+            self._input_indices, self._input_shapes, arrays
+        ):
+            if array.shape != expected_shape:
+                self._interpreter.resize_tensor_input(index, array.shape, strict=False)
+                resized = True
+        if resized:
+            self._interpreter.allocate_tensors()
+            self.input_details = self._interpreter.get_input_details()
+            self.output_details = self._interpreter.get_output_details()
+            self._input_shapes = [tuple(d["shape"]) for d in self.input_details]
+            self._input_indices = [d["index"] for d in self.input_details]
+            self._input_dtypes = [d["dtype"] for d in self.input_details]
+            self._output_indices = [d["index"] for d in self.output_details]
+        for index, array in zip(self._input_indices, arrays):
+            self._interpreter.set_tensor(index, array)
         self._interpreter.invoke()
-        return [self._interpreter.get_tensor(d["index"]) for d in self.output_details]
+        return [self._interpreter.get_tensor(i) for i in self._output_indices]
 
+    def run_streaming_arena(
+        self,
+        chunks: list,
+        init_caches: tuple,
+        num_levels: int,
+    ) -> tuple[list, int]:
+        """Run streaming chunks using zero-copy arena views for cache handoff.
+
+        Halves cache memory copy traffic compared to ``set_tensor``/``get_tensor``
+        while preserving bit-exact outputs. Views are always released before
+        ``invoke()``.
+        """
+        import numpy as np
+
+        n_caches = len(self._input_indices) - 1
+        if len(init_caches) != n_caches:
+            raise ValueError(
+                f"Model expects {n_caches} cache tensors, got {len(init_caches)}."
+            )
+        expected_outputs = num_levels + 1 + n_caches
+        if len(self._output_indices) != expected_outputs:
+            raise ValueError(
+                f"Model exposes {len(self._output_indices)} outputs, expected "
+                f"{expected_outputs} ({num_levels} heads + 1 length + {n_caches} caches)."
+            )
+        head_out_indices = self._output_indices[:num_levels]
+        len_out_index = self._output_indices[num_levels]
+        cache_out_indices = self._output_indices[-n_caches:]
+        cache_in_indices = self._input_indices[1:]
+        cache_view_pairs = [
+            (self._interpreter.tensor(src), self._interpreter.tensor(dst))
+            for src, dst in zip(cache_out_indices, cache_in_indices)
+        ]
+        mel_in_index = self._input_indices[0]
+        mel_dtype = self._input_dtypes[0]
+        mel_view = self._interpreter.tensor(mel_in_index)
+
+        # Seed initial cache state directly into input arena buffers.
+        for (_, dst_fn), init_arr, dtype in zip(
+            cache_view_pairs, init_caches, self._input_dtypes[1:]
+        ):
+            dst = dst_fn()
+            np.copyto(dst, np.asarray(init_arr, dtype=dtype))
+            del dst
+
+        per_level = [[] for _ in range(num_levels)]
+        encoder_len = 0
+        for chunk in chunks:
+            dst_mel = mel_view()
+            np.copyto(dst_mel, np.asarray(chunk[None, :, :], dtype=mel_dtype))
+            del dst_mel
+            self._interpreter.invoke()
+            for i, out_idx in enumerate(head_out_indices):
+                per_level[i].append(self._interpreter.get_tensor(out_idx)[0])
+            encoder_len = int(self._interpreter.get_tensor(len_out_index)[0])
+            # Copy output cache slots directly into input cache slots (no Python temp arrays).
+            for src_fn, dst_fn in cache_view_pairs:
+                src, dst = src_fn(), dst_fn()
+                np.copyto(dst, src)
+                del src, dst
+
+        logits = [np.concatenate(parts, axis=0) for parts in per_level]
+        return logits, encoder_len
 
 __all__ = [
     "MelSpectrogramExportWrapper",

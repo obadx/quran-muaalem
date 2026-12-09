@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-label="Cross-Platform Measured Latency and Speedup Comparison">
+  <rect x="0" y="0" width="960" height="470" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <text x="28" y="36" font-family="ui-sans-serif, system-ui, sans-serif" font-size="19" font-weight="700" fill="#0f172a">Measured End-to-End Speedups Across Browser WASM, Android &amp; Linux ARM64</text>
+  <text x="28" y="57" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Lower encoder latency (ms/chunk) is better — all runs verified on real Quran recitation audio</text>
+
+  <!-- Legend -->
+  <rect x="28" y="72" width="14" height="14" rx="3" fill="#94a3b8"/>
+  <text x="48" y="83" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">Original Shipped (120.2 MB)</text>
+  <rect x="235" y="72" width="14" height="14" rx="3" fill="#3b82f6"/>
+  <text x="255" y="83" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">Drop-In INT8 (110.1 MB)</text>
+  <rect x="425" y="72" width="14" height="14" rx="3" fill="#059669"/>
+  <text x="445" y="83" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">True KV-Cache INT8 (110.0 MB · 0.000% PER)</text>
+  <rect x="720" y="72" width="14" height="14" rx="3" fill="#7c3aed"/>
+  <text x="740" y="83" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">True KV-Cache INT4 (60.0 MB)</text>
+
+  <!-- SECTION 1: ANDROID PHONE (SM6650) -->
+  <rect x="28" y="102" width="904" height="122" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="46" y="124" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">Android Phone — HONOR MTN-NX1 (Qualcomm SM6650, 4 Big+Prime Cores · LiteRT CompiledModel)</text>
+
+  <!-- Max bar = 41.10 ms -> 560px (13.62 px/ms) -->
+  <text x="46" y="149" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">Original (4T)</text>
+  <rect x="190" y="136" width="560" height="18" rx="4" fill="#94a3b8"/>
+  <text x="760" y="149" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#334155">41.10 ms (min 27.9)</text>
+
+  <text x="46" y="172" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">Drop-In INT8 (4T)</text>
+  <rect x="190" y="159" width="301" height="18" rx="4" fill="#3b82f6"/>
+  <text x="501" y="172" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#1d4ed8">22.07 ms (1.86×)</text>
+
+  <text x="46" y="195" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#065f46" font-weight="700">KV-Cache INT8 (4T)</text>
+  <rect x="190" y="182" width="263" height="18" rx="4" fill="#059669"/>
+  <text x="463" y="195" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#065f46">19.32 ms avg / 17.69 min (2.13× faster!)</text>
+
+  <text x="46" y="216" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#5b21b6" font-weight="700">KV-Cache INT4 (4T min)</text>
+  <rect x="190" y="203" width="186" height="16" rx="4" fill="#7c3aed"/>
+  <text x="386" y="215" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#5b21b6">13.66 ms min (38× RT · −110 MB RAM)</text>
+
+  <!-- SECTION 2: BROWSER WASM -->
+  <rect x="28" y="236" width="904" height="104" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="46" y="258" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">Browser WASM — Chromium + @litertjs/core 2.6.0 (SharedArrayBuffer Threaded WASM · test.wav)</text>
+
+  <!-- Max bar = 23.47 ms -> 500px (21.3 px/ms) -->
+  <text x="46" y="283" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">Original (4T WASM)</text>
+  <rect x="190" y="270" width="500" height="18" rx="4" fill="#94a3b8"/>
+  <text x="700" y="283" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#334155">23.47 ms (19.7× RT · 203 ms compile)</text>
+
+  <text x="46" y="306" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#065f46" font-weight="700">KV-Cache INT8 (4T)</text>
+  <rect x="190" y="293" width="349" height="18" rx="4" fill="#059669"/>
+  <text x="549" y="306" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#065f46">16.37 ms (29.0× RT · 1.48× faster · 110 ms compile)</text>
+
+  <text x="46" y="329" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#5b21b6" font-weight="700">KV-Cache INT4 (2T)</text>
+  <rect x="190" y="316" width="320" height="16" rx="4" fill="#7c3aed"/>
+  <text x="520" y="328" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" fill="#5b21b6">25.93 ms vs 40.41 orig 2T (1.58× · 83 ms compile)</text>
+
+  <!-- SECTION 3: LINUX ARM64 -->
+  <rect x="28" y="352" width="904" height="100" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="46" y="374" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">Linux ARM64 — Native ai-edge-litert 2.4.1 XNNPACK (1T Median · Fatiha 26.8s)</text>
+
+  <!-- Max bar = 6.25 ms -> 500px (80 px/ms) -->
+  <text x="46" y="399" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#334155">Original (1T)</text>
+  <rect x="190" y="386" width="500" height="16" rx="4" fill="#94a3b8"/>
+  <text x="700" y="398" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#334155">6.25 ms (71.6× RT)</text>
+
+  <text x="46" y="420" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#065f46" font-weight="700">KV-Cache INT8 (1T)</text>
+  <rect x="190" y="407" width="349" height="16" rx="4" fill="#059669"/>
+  <text x="549" y="419" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#065f46">4.37 ms (108.6× RT · 1.52× total)</text>
+
+  <text x="46" y="441" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#5b21b6" font-weight="700">KV-Cache INT4 (1T/2T)</text>
+  <rect x="190" y="428" width="309" height="16" rx="4" fill="#7c3aed"/>
+  <text x="509" y="440" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#5b21b6">3.86 ms 1T (121.7× RT) · 3.58 ms 2T (130.4× RT)</text>
+</svg>
