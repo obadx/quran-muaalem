@@ -563,7 +563,6 @@ export class StreamingRecognizer {
         mel[b * MODEL_FRAMES + t] = melBuf[srcBase + b];
       }
     }
-
     const melT = new core.Tensor(mel, [1, 80, MODEL_FRAMES]);
     const oldCaches = this.caches;
     let outs;
@@ -571,9 +570,8 @@ export class StreamingRecognizer {
       outs = await model.run([melT, ...oldCaches]);
     } finally {
       melT.delete();
-      for (const c of oldCaches) c.delete();
     }
-
+    for (const c of oldCaches) c.delete();
     const logits = outs[phonemeOutputIndex];
     const logitsData = await logits.data();
     const vocabSize = logits.shape[2];
