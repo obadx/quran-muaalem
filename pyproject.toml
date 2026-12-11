@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 license = "LicenseRef-QML-1.0"
 license-files = ["LICENSE", "NOTICE"]
 name = "quran-muaalem"
-version = "0.4.1"
+version = "0.4.2"
 authors = [
   { name="Quran Muaalem Team", email="quran.muaalem@gmail.com" },
 ]

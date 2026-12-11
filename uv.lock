@@ -6090,7 +6090,7 @@ wheels = [
 
 [[package]]
 name = "quran-muaalem"
-version = "0.4.1"
+version = "0.4.2"
 source = { editable = "." }
 dependencies = [
     { name = "diff-match-patch" },
