@@ -6154,7 +6154,7 @@ requires-dist = [
     { name = "pydantic-settings", marker = "extra == 'engine'", specifier = ">=2.13.1" },
     { name = "pytest", marker = "extra == 'test'" },
     { name = "python-multipart", marker = "extra == 'engine'", specifier = ">=0.0.20" },
-    { name = "quran-transcript", specifier = ">=0.7.2" },
+    { name = "quran-transcript", specifier = ">=0.7.4" },
     { name = "rich", specifier = ">=14.1.0" },
     { name = "soundfile", marker = "extra == 'engine'", specifier = ">=0.14.0" },
     { name = "torch", specifier = ">=2.7.0" },
@@ -6165,7 +6165,7 @@ provides-extras = ["test", "ui", "engine"]
 
 [[package]]
 name = "quran-transcript"
-version = "0.7.2"
+version = "0.7.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fuzzysearch" },
@@ -6178,9 +6178,9 @@ dependencies = [
     { name = "typing-extensions", marker = "python_full_version < '3.11'" },
     { name = "xmltodict" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b0/86/623c990a5ad08a46f41d659633399baada55f7f77f02103d0332ea836a66/quran_transcript-0.7.2.tar.gz", hash = "sha256:a9ad625f9de8bd710dceaf6fcacb8f2cd306eb665289a32c61c462722226e5da", size = 6655497, upload-time = "2026-12-07T18:34:28.326Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/f6/5a863365cb241b66ef6048db1dc55ab92b6f8ce4cf853863eef7a4d0b72a/quran_transcript-0.7.4.tar.gz", hash = "sha256:3caa6c9cfd8f6b1dfbbaeda8b8e1769b5b844a183397451d45df46b273fa1449", size = 6656719, upload-time = "2026-12-11T05:33:36.138Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c1/cd/56e2a3ccf3a69463d58700ee36fc92bdb5e10657edd8145d3cd7275f971c/quran_transcript-0.7.2-py3-none-any.whl", hash = "sha256:dfd869723982cb9754d6074f79967b29131e11815cfff7c327a41e5f579c75af", size = 6544742, upload-time = "2026-12-07T18:34:18.521Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/fa/cc3a52b7ec76dbea7ab33c1dd2a78b1fbfcec6e32a4c47abbc0187cb2982/quran_transcript-0.7.4-py3-none-any.whl", hash = "sha256:d3d68a10a2b8ed361aa36127077347f50b97ce6531c23c199f03a22c49189466", size = 6546135, upload-time = "2026-12-11T05:33:27.961Z" },
 ]
 
 [[package]]
