@@ -6090,7 +6090,7 @@ wheels = [
 
 [[package]]
 name = "quran-muaalem"
-version = "0.4.4"
+version = "0.4.5"
 source = { editable = "." }
 dependencies = [
     { name = "diff-match-patch" },
@@ -6154,7 +6154,7 @@ requires-dist = [
     { name = "pydantic-settings", marker = "extra == 'engine'", specifier = ">=2.13.1" },
     { name = "pytest", marker = "extra == 'test'" },
     { name = "python-multipart", marker = "extra == 'engine'", specifier = ">=0.0.20" },
-    { name = "quran-transcript", specifier = ">=0.9.0" },
+    { name = "quran-transcript", specifier = ">=0.10.0" },
     { name = "rich", specifier = ">=14.1.0" },
     { name = "soundfile", marker = "extra == 'engine'", specifier = ">=0.14.0" },
     { name = "torch", specifier = ">=2.7.0" },
@@ -6165,7 +6165,7 @@ provides-extras = ["test", "ui", "engine"]
 
 [[package]]
 name = "quran-transcript"
-version = "0.9.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fuzzysearch" },
@@ -6178,9 +6178,9 @@ dependencies = [
     { name = "typing-extensions", marker = "python_full_version < '3.11'" },
     { name = "xmltodict" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/71/76/594e7154615fd10ce1b86b01182718851817793f1ea48a5bdca3850e79c5/quran_transcript-0.9.0.tar.gz", hash = "sha256:08bdc33af568207eae6c72df6bba0bfb8581a10cd61a4cd3cd625a1f6a967a2c", size = 6656726, upload-time = "2026-12-13T20:25:10.193Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1e/e5/9d9dcca3a5f275b54a336c11f54d29a49e6b7c0acbfa3ccde4a7dd271f1b/quran_transcript-0.10.0.tar.gz", hash = "sha256:e1b1767e88626bde80f9694ebb584109c9ef179bf2437acf8f7e5e442ed9dcbd", size = 6656868, upload-time = "2026-12-13T22:28:48.276Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/91/c9/7c1290da29ae438269100182712d385760bace424664b485eaa7c62e07ff/quran_transcript-0.9.0-py3-none-any.whl", hash = "sha256:7997c626568d8b6d17bcbcf0f8af5f9e8071b29623044f7d455527e5bb6ec966", size = 6546168, upload-time = "2026-12-13T20:25:00.492Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/63/b6f309527725f8f4d3e3d962d493085e38238394ab0caba90b105da73379/quran_transcript-0.10.0-py3-none-any.whl", hash = "sha256:09caf771243aaf1ea3f0bb3c951de69d43d89c3ccf8b1da8e821e39b738db6d9", size = 6546296, upload-time = "2026-12-13T22:28:39.806Z" },
 ]
 
 [[package]]
