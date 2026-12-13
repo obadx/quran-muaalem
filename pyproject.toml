@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 license = "LicenseRef-QML-1.0"
 license-files = ["LICENSE", "NOTICE"]
 name = "quran-muaalem"
-version = "0.4.3"
+version = "0.4.4"
 authors = [
   { name="Quran Muaalem Team", email="quran.muaalem@gmail.com" },
 ]
@@ -18,7 +18,7 @@ readme = "README.md"
 dependencies = [
     "diff-match-patch>=20241021",
     "numpy>=2.2.6",
-    "quran-transcript>=0.8.0",
+    "quran-transcript>=0.9.0",
     "rich>=14.1.0",
     "torch>=2.7.0",
     "transformers>=4.55.0",
