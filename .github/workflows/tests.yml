@@ -3,6 +3,10 @@ name: Python Package Tests
 on:
   push:
     branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -38,3 +42,18 @@ jobs:
     - name: Run tests
       run: |
         uv run pytest -v
+
+  all-tests-passed:
+    name: All tests passed
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - name: Verify test matrix succeeded
+      env:
+        TEST_RESULT: ${{ needs.test.result }}
+      run: |
+        if [ "$TEST_RESULT" != "success" ]; then
+          echo "Test matrix did not succeed: $TEST_RESULT"
+          exit 1
+        fi
