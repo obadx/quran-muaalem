@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-label="Runtime Memory Optimization and Out-of-Sample Juz Amma Parity Verification">
+  <rect x="0" y="0" width="960" height="390" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <text x="28" y="36" font-family="ui-sans-serif, system-ui, sans-serif" font-size="19" font-weight="700" fill="#0f172a">Runtime Fixes &amp; Out-of-Sample Quran Recitation Parity (10 Surahs · 3,799 Phonemes)</text>
+  <text x="28" y="57" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Zero-side-effect JS/Python runtime improvements verified alongside 9.0 minutes of unseen Juz Amma audio (Al-Ikhlas through An-Naba)</text>
+
+  <!-- LEFT: RUNTIME WINS -->
+  <rect x="28" y="76" width="444" height="288" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="48" y="104" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Browser (web/inference.js) &amp; Python Runtime</text>
+
+  <rect x="48" y="118" width="404" height="52" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="64" y="139" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#1d4ed8">Single-Buffer Download + Parallel Promise.all</text>
+  <text x="64" y="158" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">Cuts peak JS download RAM 240 → 120 MB (safer on iOS Safari)</text>
+
+  <rect x="48" y="180" width="404" height="52" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5"/>
+  <text x="64" y="201" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">Flat Mel Buffer + O(1) Incremental CTC Decode</text>
+  <text x="64" y="220" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">Eliminates 52 Float32Array allocs/chunk &amp; O(T²) full re-decoding</text>
+
+  <rect x="48" y="242" width="404" height="52" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text x="64" y="263" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#6d28d9">Auto-Detects 4- or 5-Input &amp; 1- or 11-Head Contracts</text>
+  <text x="64" y="282" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">Drop-in compatible with both shipped and True KV-Cache models</text>
+
+  <rect x="48" y="304" width="404" height="46" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="1.5"/>
+  <text x="64" y="324" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">Python LiteRTCallable: Zero-Copy Arena Cache</text>
+  <text x="64" y="341" font-family="ui-monospace, monospace" font-size="11" fill="#047857">282.0 → 138.7 ms (2.03× vs copy) · max |Δ| = 0.0 bit-exact</text>
+
+  <!-- RIGHT: JUZ AMMA PARITY -->
+  <rect x="488" y="76" width="444" height="288" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="508" y="104" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Out-of-Sample Juz Amma Accuracy Gate (541s Audio)</text>
+
+  <!-- INT8 Box -->
+  <rect x="508" y="118" width="404" height="106" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="526" y="142" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#065f46">True KV-Cache INT8 (110.0 MB) — Default</text>
+  <text x="526" y="166" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#059669">0.0000% PER  (0 / 3,799)</text>
+  <text x="526" y="188" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#065f46">• 10 / 10 surahs 100% exact (incl. 3m54s Surah An-Naba)</text>
+  <text x="526" y="208" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#065f46">• Every Tajweed Madd duration &amp; Shaddah preserved identically</text>
+
+  <!-- INT4 Box -->
+  <rect x="508" y="238" width="404" height="112" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="526" y="262" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#5b21b6">True KV-Cache INT4 (60.0 MB) — Opt-In Lite Mode</text>
+  <text x="526" y="286" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#7c3aed">0.158% PER   (6 / 3,799)</text>
+  <text x="526" y="308" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#4c1d95">• 7 / 10 surahs exact (0 errors on 1,657-phoneme An-Naba)</text>
+  <text x="526" y="328" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#4c1d95">• Tradeoff: occasional 4→2 Madd clip (2–3 ticks on 112 &amp; 097)</text>
+  <text x="526" y="344" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#6d28d9">• 2.00× smaller download · −110 MB mobile RAM</text>
+</svg>
