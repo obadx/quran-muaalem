@@ -6,11 +6,11 @@ import {
 } from "./inference.js";
 import {
   initQuran,
+  quranVersion,
   quranSearch,
   quranExplain,
   quranMoshafSchema,
   quranMoshafDefaults,
-  QURAN_TRANSCRIPT_VERSION,
 } from "./quran.js";
 import { MicRecorder, fileToPcm, pcmToWavBlob } from "./audio.js";
 import {
@@ -466,7 +466,7 @@ async function boot() {
     .then(() => {
       state.quranReady = true;
       setStatus("quranStatus", "quran.readyInfo", {
-        version: QURAN_TRANSCRIPT_VERSION,
+        version: quranVersion(),
       });
       if (!state.moshafSchema) {
         state.moshafSchema = quranMoshafSchema();

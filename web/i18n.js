@@ -45,6 +45,7 @@ const STRINGS = {
       "تنبيه: SharedArrayBuffer غير متاح، لذلك يعمل النموذج بخيط واحد.",
     "model.notLoaded": "النموذج غير محمّل",
 
+    "quran.manifest": "قراءة بيانات حزمة quran-transcript…",
     "quran.pyodide": "تحميل بيئة بايثون (Pyodide)…",
     "quran.numpy": "تحميل numpy…",
     "quran.micropip": "تحميل micropip…",
@@ -182,6 +183,7 @@ const STRINGS = {
       "Note: SharedArrayBuffer is unavailable, so the model is running on a single thread.",
     "model.notLoaded": "Model is not loaded",
 
+    "quran.manifest": "Reading the quran-transcript build manifest…",
     "quran.pyodide": "Loading the Python runtime (Pyodide)…",
     "quran.numpy": "Loading numpy…",
     "quran.micropip": "Loading micropip…",

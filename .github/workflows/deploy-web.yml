@@ -24,6 +24,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Materialize quran-transcript wheel
+        run: python web/tools/update_quran_transcript.py --from-manifest --wheel-only
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

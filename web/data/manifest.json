@@ -1,0 +1,11 @@
+{
+  "wheel": "quran_transcript-0.12.0-py3-none-any.whl",
+  "version": "0.12.0",
+  "build": "ef89cc53e0a1",
+  "deps": [
+    "attrs-26.1.0-py3-none-any.whl",
+    "fuzzysearch-0.8.1-py3-none-any.whl",
+    "xmltodict-1.0.6-py3-none-any.whl"
+  ],
+  "levenshtein": "Levenshtein.py"
+}

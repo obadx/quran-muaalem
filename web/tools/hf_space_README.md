@@ -43,7 +43,7 @@ It runs entirely on the visitor's device:
 1. The microphone streams raw PCM into the browser.
 2. LiteRT.js runs the exported streaming int8 FastConformer.
 3. Greedy CTC decoding emits phonemes while you recite.
-4. quran-transcript 0.7.2 runs in Pyodide, searches the Quran phoneme index,
+4. quran-transcript 0.12.0 runs in Pyodide, searches the Quran phoneme index,
    and explains recitation errors.
 5. Error spans can be highlighted in the Uthmani verse.
 

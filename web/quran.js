@@ -1,11 +1,23 @@
 // Pyodide bridge: runs the REAL quran-transcript package in the browser —
 // PhoneticSearch, quran_phonetizer, explain_error.
-export const QURAN_TRANSCRIPT_VERSION = "0.7.2";
 let pyodide = null;
 let ready = false;
+let manifest = null;
 
 export async function initQuran(update) {
-  if (ready) return;
+  if (ready) return manifest;
+  update("quran.manifest");
+  const manifestResp = await fetch("data/manifest.json", { cache: "no-store" });
+  if (!manifestResp.ok) {
+    throw new Error(
+      `Could not load data/manifest.json (HTTP ${manifestResp.status})`
+    );
+  }
+  manifest = await manifestResp.json();
+  if (!manifest || !manifest.wheel || !manifest.version) {
+    throw new Error("Invalid data/manifest.json");
+  }
+
   update("quran.pyodide");
   pyodide = await loadPyodide({
     indexURL: "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/",
@@ -19,25 +31,21 @@ export async function initQuran(update) {
   const micropip = pyodide.pyimport("micropip");
 
   update("quran.deps");
-  await micropip.install([
-    "data/attrs-26.1.0-py3-none-any.whl",
-    "data/fuzzysearch-0.8.1-py3-none-any.whl",
-    "data/xmltodict-1.0.6-py3-none-any.whl",
-  ]);
+  await micropip.install(manifest.deps.map((name) => `data/${name}`));
 
   update("quran.wheel");
   // deps=False: numpy/pydantic-levenstein handled above; fuzzysearch and
   // xmltodict installed above; the C `Levenshtein` dependency is provided
   // by our pure-Python shim just below (validated opcode-for-opcode).
-  await micropip.install(
-    `data/quran_transcript-${QURAN_TRANSCRIPT_VERSION}-py3-none-any.whl`,
-    { deps: false }
-  );
+  await micropip.install(`data/${manifest.wheel}`, { deps: false });
 
   // Pure-python Levenshtein port (C ext is unavailable under Pyodide).
-  // ?v= busts stale browser caches when the port changes.
-  const shimResp = await fetch("data/Levenshtein.py?v=2");
-  if (!shimResp.ok) throw new Error("Failed to load the Levenshtein shim");
+  // build busts stale browser caches when the package changes.
+  const levenshtein = manifest.levenshtein || "Levenshtein.py";
+  const shimResp = await fetch(
+    `data/${levenshtein}?v=${encodeURIComponent(manifest.build || manifest.version)}`
+  );
+  if (!shimResp.ok) throw new Error(`Failed to load data/${levenshtein}`);
   const sitePackages = pyodide.runPython(
     "import sysconfig; sysconfig.get_paths()['purelib']"
   );
@@ -256,6 +264,11 @@ def quran_moshaf_defaults():
 `);
   ready = true;
   update("quran.ready");
+  return manifest;
+}
+
+export function quranVersion() {
+  return manifest ? manifest.version : "";
 }
 
 export function quranSearch(query, errorRatio = 0.1) {
