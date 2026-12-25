@@ -22,3 +22,6 @@
 docs/.vitepress/cache/
 docs/.vitepress/dist/
 docs/.vitepress/temp/
+
+# Generated quran-transcript wheel (rebuilt from web/data/manifest.json)
+web/data/quran_transcript-*.whl
