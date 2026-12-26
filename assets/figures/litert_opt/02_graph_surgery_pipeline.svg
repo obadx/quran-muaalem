@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" aria-label="LiteRT Processor and Encoder Graph Optimization Pipeline">
+  <rect x="0" y="0" width="960" height="450" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <text x="28" y="36" font-family="ui-sans-serif, system-ui, sans-serif" font-size="19" font-weight="700" fill="#0f172a">Graph Surgery Breakdown: Processor &amp; Encoder Structural Wins</text>
+  <text x="28" y="57" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Every transformation preserves mathematical equivalence and delegates 99%+ of encoder ops into 1 contiguous XNNPACK partition</text>
+
+  <!-- TOP PANEL: PROCESSOR -->
+  <rect x="28" y="76" width="904" height="126" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="102" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#0f172a">1. Mel Processor (fastconformer_streaming_processor_f32.tflite)</text>
+
+  <rect x="46" y="116" width="380" height="70" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="62" y="138" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#991b1b">Before: 1.19 MB · 1.24–2.53 ms/chunk</text>
+  <text x="62" y="157" font-family="ui-monospace, monospace" font-size="11.5" fill="#7f1d1d">512×512 FP32 Identity CONV_2D (1.05 MB of zeros)</text>
+  <text x="62" y="175" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#64748b">14.4M zero multiply-adds just to slice 55 audio frames</text>
+
+  <text x="454" y="156" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="700" fill="#059669">→</text>
+
+  <rect x="482" y="116" width="432" height="70" rx="8" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <text x="498" y="138" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">After: 116–151 KB (8–10× smaller) · 0.22–0.73 ms (3.5–3.9× faster)</text>
+  <text x="498" y="157" font-family="ui-monospace, monospace" font-size="11.5" fill="#047857">Composed INT16 GATHER table (zero multiply-adds)</text>
+  <text x="498" y="175" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#065f46">100% bit-exact mel spectrograms &amp; encoder logits on all clips</text>
+
+  <!-- BOTTOM PANEL: ENCODER -->
+  <rect x="28" y="218" width="904" height="206" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="244" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#0f172a">2. FastConformer Encoder (17 layers · 2,804 ops → 1,857 ops · 69 → 1 XNNPACK partition)</text>
+
+  <!-- 4 Cards in a row -->
+  <rect x="46" y="260" width="206" height="146" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="46" y="260" width="206" height="28" rx="10" fill="#2563eb"/>
+  <text x="149" y="279" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Delegation Collapse</text>
+  <text x="60" y="308" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#0f172a">69 → 1 XNNPACK part.</text>
+  <text x="60" y="326" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• 51 SELECT_V2 → float bias</text>
+  <text x="60" y="344" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• 17 hybrid DWConv → FP32</text>
+  <text x="60" y="362" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Hoist shared mask once</text>
+  <text x="60" y="388" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#1d4ed8">136 → 2 CPU bounces</text>
+
+  <rect x="266" y="260" width="206" height="146" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5"/>
+  <rect x="266" y="260" width="206" height="28" rx="10" fill="#059669"/>
+  <text x="369" y="279" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Layout &amp; Transpose</text>
+  <text x="280" y="308" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#0f172a">−947 graph operators</text>
+  <text x="280" y="326" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Delete 136 no-op transposes</text>
+  <text x="280" y="344" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Channels-last ConvModule</text>
+  <text x="280" y="362" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Canonical 8-op LayerNorm</text>
+  <text x="280" y="388" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#047857">Index-simulated exact</text>
+
+  <rect x="486" y="260" width="206" height="146" rx="10" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <rect x="486" y="260" width="206" height="28" rx="10" fill="#7c3aed"/>
+  <text x="589" y="279" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Algebraic Reductions</text>
+  <text x="500" y="308" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#0f172a">−33% total MAC FLOPs</text>
+  <text x="500" y="326" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• True KV cache + fused KV</text>
+  <text x="500" y="344" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Slice 43% dead pos_emb</text>
+  <text x="500" y="362" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Fold 1/8 scale &amp; FC perm</text>
+  <text x="500" y="388" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#6d28d9">4.27 → 2.86 GFLOPs</text>
+
+  <rect x="706" y="260" width="208" height="146" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <rect x="706" y="260" width="208" height="28" rx="10" fill="#d97706"/>
+  <text x="810" y="279" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Weights &amp; Dead Heads</text>
+  <text x="720" y="308" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#0f172a">120 → 110 / 60 MB</text>
+  <text x="720" y="326" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Quantize 11 MB pre_encode.out</text>
+  <text x="720" y="344" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• Prune 10 untrained CTC heads</text>
+  <text x="720" y="362" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" fill="#475569">• 35 1×1 CONV_2D → FC</text>
+  <text x="720" y="388" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#b45309">2.00× smaller INT4 opt.</text>
+</svg>
