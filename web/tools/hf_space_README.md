@@ -24,7 +24,7 @@ custom_headers:
   cross-origin-opener-policy: same-origin
   cross-origin-resource-policy: cross-origin
 license: other
-license_name: qml-1.0
+license_name: qml-1.1
 license_link: https://huggingface.co/obadx/muaalem-fastconformer-base-v1/blob/main/LICENSE
 ---
 
@@ -122,7 +122,7 @@ and
 ## License
 
 This demo and the model are released under the **Quran Muaalem License (QML),
-Version 1.0** — Apache 2.0 plus additional conditions. Commercial use is
+Version 1.1** — Apache 2.0 plus additional conditions. Commercial use is
 permitted under those conditions. See
 [`LICENSE`](https://huggingface.co/obadx/muaalem-fastconformer-base-v1/blob/main/LICENSE)
 and

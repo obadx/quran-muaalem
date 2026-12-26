@@ -410,9 +410,9 @@ with gr.Blocks(title="المعلم القرآني") as app:
         gr.Markdown("# حول المعلم القرآني - About Quran Muaalem")
         gr.Markdown(AI_ADVISORY_NOTICE)
         gr.Markdown(
-            "الترخيص: [Quran Muaalem License (QML) v1.0]"
+            "الترخيص: [Quran Muaalem License (QML) v1.1]"
             "(https://github.com/obadx/quran-muaalem/blob/main/LICENSE)\n\n"
-            "License: [Quran Muaalem License (QML) v1.0]"
+            "License: [Quran Muaalem License (QML) v1.1]"
             "(https://github.com/obadx/quran-muaalem/blob/main/LICENSE)"
         )
 

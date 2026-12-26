@@ -24,7 +24,7 @@
 
 [pypi-badge]: https://img.shields.io/pypi/v/quran-muaalem.svg
 [pypi-url]: https://pypi.org/project/quran-muaalem/
-[qml-badge]: https://img.shields.io/badge/License-QML%201.0-blue.svg
+[qml-badge]: https://img.shields.io/badge/License-QML%201.1-blue.svg
 [qml-url]: https://github.com/obadx/quran-muaalem/blob/main/LICENSE
 [python-badge]: https://img.shields.io/pypi/pyversions/quran-muaalem.svg
 [python-url]: https://pypi.org/project/quran-muaalem/
@@ -69,6 +69,7 @@
 - [Interactive OpenAPI Documentation](#interactive-openapi-documentation)
 - [Contact](#contact)
 - [License](#license)
+- [License FAQ](#license-faq)
 - [Changelog](https://github.com/obadx/quran-muaalem/blob/main/CHANGELOG.md)
 
 ## AI Advisory Notice
@@ -896,12 +897,67 @@ For inquiries, suggestions, and support, contact us by email:
 
 ## License
 
-This project is licensed under the **Quran Muaalem License (QML), Version 1.0** — the Apache License 2.0 with additional conditions. See [LICENSE](https://github.com/obadx/quran-muaalem/blob/main/LICENSE) for the full text. SPDX identifier: `LicenseRef-QML-1.0`.
+This project is licensed under the **Quran Muaalem License (QML), Version 1.1** — the Apache License 2.0 with additional conditions. See [LICENSE](https://github.com/obadx/quran-muaalem/blob/main/LICENSE) for the full text. SPDX identifier: `LicenseRef-QML-1.1`.
 
 ### Additional Conditions
 
 1. **AI usage and disclosure.** The Work uses an AI model that may make mistakes. It is for assistance only and must not be relied upon or presented as a substitute for a proficient, authorized teacher. The AI advisory notice must be shown before first use and remain permanently accessible.
 2. **Compliance with Islamic Sharia.** All use, modification, distribution, and deployment must adhere to the rulings of Islamic Sharia. Any use that does not comply is unlicensed.
 3. **No advertisements.** The Work and any covered product must never include advertisements, ad-serving code, advertising tracking, or the sale or sharing of user data for advertising. General analytics and crash reporting remain permitted.
-4. **Commercial use and free access.** Commercial use is permitted. If you charge any fee for access to the Work or a covered product, you must also provide a clear, no-cost path to the essential functionality: automatically for users in World Bank low-income and lower-middle-income economies, and through a simple in-app path for individuals anywhere who cannot afford the fee. The free path must be visible before any payment is requested.
+4. **Commercial use and free access.** Commercial use is permitted. If you charge any fee for access to the Work or a covered product, you must show a visible **“I cannot pay”** option before requesting payment. It must grant free access to every feature affected by the model: immediately and without human review for users in World Bank low-income and lower-middle-income economies, and no later than 24 hours after the request for everyone else. No payment details may be required to request or receive free access, and no payment may be requested while a request is pending.
 5. **Breach and cure period.** If You breach this License and do not cure the breach within thirty (30) days after the earlier of (i) written notice from the Licensor or any Contributor, or (ii) the time You become aware of the breach, all licenses granted to You under this License terminate automatically. If You cure the breach within that period, Your licenses remain in force.
+
+---
+
+## License FAQ
+
+> This FAQ summarizes **QML 1.1** in plain language and is not a substitute for the [LICENSE](https://github.com/obadx/quran-muaalem/blob/main/LICENSE). If anything here differs from the license, the license controls. Copies distributed under QML 1.0 remain governed by QML 1.0.
+
+### Can I use this model commercially?
+
+Yes. Commercial use is permitted. If you charge users for access, you must show a visible **“I cannot pay”** option inside the interface before requesting any payment. Selecting it must give free access to every feature affected by the model:
+
+- **immediately and without human review** for users in World Bank low-income and lower-middle-income economies, determined by location (such as IP address, app-store region, or device locale); and
+- **within 24 hours of the request** for everyone else.
+
+No payment details may be required to request or receive free access, and no payment may be requested while a request is pending. If location cannot be determined, the 24-hour path must be offered. Advertisements are never allowed.
+
+### Is Muaalem v3.2 released under QML?
+
+Yes. New distributions of `muaalem-model-v3_2` are released under **QML 1.1**. Copies already obtained under QML 1.0 keep the rights granted by QML 1.0. Fine-tuned, quantized, merged, or otherwise converted models are Model Derivatives and remain covered by QML.
+
+### How often must the AI notice be shown?
+
+Show the AI advisory notice **before first use**, and keep it permanently reachable from the main menu or the About/Help screen. It must appear in every language offered by the interface, always include Arabic, and be at least as prominent as other legal or About information and no smaller than ordinary body text. QML does not require periodic popups; repeating the notice periodically, such as weekly, is recommended but optional.
+
+### Can I modify the AI notice?
+
+Do not change or remove its meaning. You may translate it, but the notice must keep all four required elements: it is an AI model that may make mistakes; it is for assistance only and must not be relied upon; it is not a replacement for a proficient, authorized teacher; and the Quran is received only through oral transmission (mushafahah). It must always be shown in Arabic alongside the interface language. Using the official translations word-for-word is the simplest compliant option. If you find a mistake, open an issue or email [quran.muaalem@gmail.com](mailto:quran.muaalem@gmail.com).
+
+### Do I need permission or have to pay to use the model?
+
+No. You may use the model without a separate permission or royalty, provided you comply with QML.
+
+### Can I show advertisements?
+
+No. Neither the Work, a Derivative Work, nor any Covered Product may include advertisements, ad-serving code, advertising tracking, or the sale or sharing of user data for advertising. General analytics and crash reporting remain permitted.
+
+### Can I fine-tune, quantize, or convert the model?
+
+Yes, but the resulting model is a Model Derivative and remains subject to QML.
+
+### Do I have to open-source my app?
+
+No. QML is not copyleft, so you may keep your own source code private. When you distribute the Work or a Derivative Work, you must include the full License and NOTICE, retain attribution notices, and mark modified files.
+
+### Are model outputs restricted by QML?
+
+The outputs themselves are not restricted by QML. However, you must not present them as a substitute for a proficient, authorized teacher, and the AI notice and Sharia requirements continue to apply to how you present them.
+
+### Is QML the same as Apache 2.0?
+
+No. QML is Apache 2.0 with additional conditions, which prevail where they conflict. SPDX identifier: `LicenseRef-QML-1.1`.
+
+### What does Sharia compliance mean?
+
+QML requires every use, modification, distribution, and deployment to adhere to the rulings of Islamic Sharia. Any use that does not comply is unlicensed.

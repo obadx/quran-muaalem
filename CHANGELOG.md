@@ -2,6 +2,18 @@
 
 All notable changes to Quran Muaalem are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- Updated the project license to the **Quran Muaalem License (QML), Version 1.1**
+  (`LicenseRef-QML-1.1`). If you charge for access, you must provide a visible
+  **“I cannot pay”** option before requesting payment: immediate access for
+  eligible World Bank low-income and lower-middle-income economies, and access
+  within 24 hours for everyone else. Copies already distributed under QML 1.0
+  retain the rights granted by QML 1.0.
+- Added a License FAQ to `README.md` and `README_EN.md`.
+
 ## [0.4.0] - 2026-12-05
 
 ### ⚠️ Response format update

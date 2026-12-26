@@ -1,5 +1,5 @@
                      QURAN MUAALEM LICENSE (QML)
-                          Version 1.0
+                          Version 1.1
 
    Copyright (c) 2025 obadx
 
@@ -9,6 +9,13 @@
    forms part of this single License. Where an Additional Condition
    conflicts with the Base License, the Additional Condition prevails.
    Sections 7, 8, and 9 of the Base License apply unchanged.
+
+   Version 1.1 (27 December 2026) amends Section 2.3(b) of Version 1.0
+   to provide a single visible "I cannot pay" option with immediate
+   access for eligible economies and access within twenty-four (24) hours
+   for all other End Users. All other provisions are unchanged from
+   Version 1.0. Works distributed under Version 1.0 remain under Version
+   1.0 as provided in Section 3.3.
 
 --------------------------------------------------------------------------
 
@@ -199,30 +206,39 @@ by You and by anyone who receives the Work or a Derivative Work from You.
          End Users for access to the Work, a Derivative Work, or a
          Covered Product (including subscriptions, one-time purchases,
          or paywalls), You must also provide a clear, easy-to-access,
-         no-cost method of using the featues offered by this work:
+         no-cost method of using every feature of the Covered Product
+         that uses, incorporates, is powered by, or is otherwise
+         affected by the Work or a Model Derivative ("Model-Powered
+         Features"):
 
-           (i) automatically, with no request by the End User and no
-               verification of the End User's circumstances, for End
-               Users located in economies classified by the World Bank
-               as "Low income" or "Lower-middle income" in the
-               classification in effect on the date of access. You may
-               determine location by commercially reasonable methods
-               (such as IP address, app-store region, or device locale)
-               and may rely on them in good faith. If location cannot
-               be determined, path (ii) must be offered; and
+           (i) through a visible "I cannot pay" option reachable inside
+               the Interface before any payment is requested. Selecting
+               it must grant no-cost access to the Model-Powered
+               Features:
 
-          (ii) for individuals anywhere who cannot afford the fee,
-               through a simple path reachable inside the application
-               interface (for example, self-declaration or a community
-               code, meaning a code issued by You, a community, or an
-               institution that unlocks free access), without intrusive
-               verification, means-testing, or the need to contact
-               support.
+               (A) immediately and without human review, for End Users
+                   located in economies classified by the World Bank
+                   as "Low income" or "Lower-middle income" in the
+                   classification in effect at the time of the request.
+                   You may determine location by commercially reasonable
+                   methods (such as IP address, app-store region, or
+                   device locale) and may rely on them in good faith;
+                   and
 
-         The free path must be visible to the End User before any
-         payment is requested. An End User is not "charged" if a school,
-         employer, or other institution pays on their behalf and they
-         pay nothing themselves.
+               (B) no later than twenty-four (24) hours after the
+                   request, for all other End Users.
+
+         No payment details may be required to request or receive
+         access under this paragraph (b), and no payment may be
+         requested while a request is pending. Confirmation under
+         subparagraph (b)(i)(B) may not require intrusive verification,
+         means-testing, or the need to contact support. If location
+         cannot be determined under subparagraph (b)(i)(A), the path
+         under subparagraph (b)(i)(B) must be offered.
+
+         An End User is not "charged" if a school, employer, or other
+         institution pays on their behalf and they pay nothing
+         themselves.
 
 2.4  NO REMOVAL OF THE ADDITIONAL CONDITIONS
 
@@ -481,7 +497,7 @@ brackets:
 
    Copyright [yyyy] [name of copyright owner]
 
-   Licensed under the Quran Muaalem License (QML), Version 1.0 (the
+   Licensed under the Quran Muaalem License (QML), Version 1.1 (the
    "License"); you may not use this file except in compliance with the
    License. You may obtain a copy of the License at
 
@@ -498,4 +514,4 @@ this LICENSE file in the root of the model repository, together with a
 NOTICE file (containing the Section 2.1 notice in English and Arabic),
 and state the license in the model card metadata and text.
 
-SPDX identifier for this License: LicenseRef-QML-1.0
+SPDX identifier for this License: LicenseRef-QML-1.1

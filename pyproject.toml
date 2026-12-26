@@ -6,7 +6,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-license = "LicenseRef-QML-1.0"
+license = "LicenseRef-QML-1.1"
 license-files = ["LICENSE", "NOTICE"]
 name = "quran-muaalem"
 version = "0.4.7"
