@@ -47,10 +47,12 @@ let core = null;
 let processor = null;
 let model = null;
 let vocab = null;
+let phonemeIdToChar = null;
 let cacheInputDetails = null;
+let outputHeadCount = LEVELS.length;
+let phonemeOutputIndex = LEVELS.indexOf("phonemes");
 let threadsEnabled = false;
 let runtimeInfo = null;
-
 // ---------------------------------------------------------------- model cache
 async function openOpfsDir() {
   if (!navigator.storage || !navigator.storage.getDirectory) return null;
@@ -101,20 +103,41 @@ async function fetchModelBytes(file, onProgress, update) {
   }
   const total = Number(resp.headers.get("content-length") || 0);
   const reader = resp.body.getReader();
-  const chunks = [];
-  let got = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    got += value.length;
-    if (onProgress) onProgress(got, total);
-  }
-  const bytes = new Uint8Array(got);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
+  let bytes;
+  if (total > 0) {
+    // Pre-allocate a single buffer when Content-Length is known to avoid a
+    // 2x peak RAM spike on mobile browsers (e.g. iOS Safari).
+    bytes = new Uint8Array(total);
+    let offset = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (offset + value.length > bytes.length) {
+        const grown = new Uint8Array(Math.max(bytes.length * 2, offset + value.length));
+        grown.set(bytes.subarray(0, offset));
+        bytes = grown;
+      }
+      bytes.set(value, offset);
+      offset += value.length;
+      if (onProgress) onProgress(offset, total);
+    }
+    if (offset !== bytes.length) bytes = bytes.subarray(0, offset);
+  } else {
+    const chunks = [];
+    let got = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      if (onProgress) onProgress(got, total);
+    }
+    bytes = new Uint8Array(got);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
   }
   if (opfsDir) await opfsWrite(opfsDir, file, bytes);
   return bytes;
@@ -233,16 +256,22 @@ function newCacheTensors(details) {
 export async function initModel(update, progress) {
   const runtime = await loadRuntime(update);
 
-  update("model.processorDownload");
-  const procBytes = await fetchModelBytes(PROCESSOR_FILE, progress, update);
+  // Fetch processor, encoder, and vocab concurrently instead of serially.
+  update("model.modelDownload");
+  const [procBytes, modelBytes, vocabResp] = await Promise.all([
+    fetchModelBytes(PROCESSOR_FILE, null, update),
+    fetchModelBytes(MODEL_FILE, progress, update),
+    fetch("data/vocab.json"),
+  ]);
+  vocab = await vocabResp.json();
+  phonemeIdToChar = buildIdToCharArray(vocab.phonemes);
+
   update("model.processorCompile");
   processor = await core.loadAndCompile(procBytes, {
     accelerator: "wasm",
     cpuOptions: { numThreads: PROCESSOR_THREADS },
   });
 
-  update("model.modelDownload");
-  const modelBytes = await fetchModelBytes(MODEL_FILE, progress, update);
   const requestedThreads = threadsEnabled ? MODEL_THREADS : 1;
   update("model.modelCompile", { threads: requestedThreads });
   try {
@@ -267,13 +296,22 @@ export async function initModel(update, progress) {
   }
 
   const details = model.getInputDetails();
-  if (details.length !== 4) {
+  if (details.length < 4) {
     throw new Error(`عدد مدخلات النموذج غير متوقع: ${details.length}`);
   }
   cacheInputDetails = details.slice(1);
+  const outDetails = model.getOutputDetails ? model.getOutputDetails() : null;
+  const cacheCount = cacheInputDetails.length;
+  if (outDetails && outDetails.length === cacheCount + 2) {
+    // Pruned 1-head model: [phonemes, encoded_length, ...caches]
+    outputHeadCount = 1;
+    phonemeOutputIndex = 0;
+  } else {
+    // Original 11-head model: [11 heads..., encoded_length, ...caches]
+    outputHeadCount = LEVELS.length;
+    phonemeOutputIndex = LEVELS.indexOf("phonemes");
+  }
 
-  const resp = await fetch("data/vocab.json");
-  vocab = await resp.json();
   update("model.ready");
   return {
     threads: threadsEnabled,
@@ -288,17 +326,22 @@ export function levels() {
   return LEVELS;
 }
 
-function idToCharMap() {
-  const map = {};
-  for (const [ch, i] of Object.entries(vocab.phonemes)) map[i] = ch;
-  return map;
+function buildIdToCharArray(phonemeVocab) {
+  let maxId = 0;
+  for (const i of Object.values(phonemeVocab)) {
+    if (i > maxId) maxId = i;
+  }
+  const arr = new Array(maxId + 1).fill("");
+  for (const [ch, i] of Object.entries(phonemeVocab)) arr[i] = ch;
+  return arr;
 }
 
 function decodeIds(ids) {
-  const id2char = idToCharMap();
+  const id2char = phonemeIdToChar || buildIdToCharArray(vocab.phonemes);
   let prev = -1;
   const chars = [];
-  for (const id of ids) {
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
     if (id !== prev && id !== 0 && id !== 1) chars.push(id2char[id] || "");
     prev = id;
   }
@@ -323,9 +366,17 @@ export class StreamingRecognizer {
     this.audio = new Float32Array(SAMPLE_RATE * 60);
     this.audioLength = 0;
     this.processedChunks = 0;
-    this.melFrames = [];
+    // Flat row-major [frame][80] buffer avoids 52 small Float32Array allocations per chunk.
+    this._melCap = 4096;
+    this._melBuf = new Float32Array(this._melCap * 80);
+    this._melCount = 0;
+    this._procInput = new Float32Array(PROCESSOR_SAMPLES);
+    this._procLen = new Int32Array([PROCESSOR_SAMPLES]);
+    this._melInput = new Float32Array(80 * MODEL_FRAMES);
     this.nextModelStep = 0;
     this.frameIds = [];
+    this._prevCtcId = -1;
+    this._decodedChars = [];
     this.finalized = false;
     this.caches = newCacheTensors(cacheInputDetails);
     this.onPhonemes("");
@@ -387,8 +438,8 @@ export class StreamingRecognizer {
 
     const totalFrames =
       Math.floor((this.audioLength + FRONT_PAD) / HOP) + 1;
-    if (this.melFrames.length > totalFrames) {
-      this.melFrames.length = totalFrames;
+    if (this._melCount > totalFrames) {
+      this._melCount = totalFrames;
     }
     while (this._canRunStep(true)) {
       await this._runNextStep(true);
@@ -423,22 +474,31 @@ export class StreamingRecognizer {
     return this.audioLength > start + PROCESSOR_CHUNK;
   }
 
+  _ensureMelCapacity(needFrames) {
+    if (needFrames <= this._melCap) return;
+    let cap = this._melCap;
+    while (cap < needFrames) cap *= 2;
+    const grown = new Float32Array(cap * 80);
+    grown.set(this._melBuf.subarray(0, this._melCount * 80));
+    this._melBuf = grown;
+    this._melCap = cap;
+  }
+
   async _processNextChunk(isLast) {
     const chunkIndex = this.processedChunks;
     const start = chunkIndex * (PROCESSOR_CHUNK - PROCESSOR_OVERLAP);
-    const available = Math.min(PROCESSOR_CHUNK, this.audioLength - start);
-    const segment = new Float32Array(PROCESSOR_CHUNK);
+    const available = Math.min(PROCESSOR_CHUNK, Math.max(0, this.audioLength - start));
+    const input = this._procInput;
+    input.fill(0, 0, FRONT_PAD);
     if (available > 0) {
-      segment.set(this.audio.subarray(start, start + available));
+      input.set(this.audio.subarray(start, start + available), FRONT_PAD);
+    }
+    if (available < PROCESSOR_CHUNK) {
+      input.fill(0, FRONT_PAD + available, PROCESSOR_SAMPLES);
     }
 
-    const input = new Float32Array(PROCESSOR_SAMPLES);
-    input.set(segment, FRONT_PAD);
     const audioT = new core.Tensor(input, [1, PROCESSOR_SAMPLES]);
-    const lenT = new core.Tensor(
-      new Int32Array([PROCESSOR_SAMPLES]),
-      [1]
-    );
+    const lenT = new core.Tensor(this._procLen, [1]);
     let outs;
     try {
       outs = await processor.run([audioT, lenT]);
@@ -459,12 +519,15 @@ export class StreamingRecognizer {
       ? PROCESSOR_FRAMES
       : PROCESSOR_FRAMES - DROP_END;
 
+    const addFrames = Math.max(0, keepEnd - keepStart);
+    this._ensureMelCapacity(this._melCount + addFrames);
+    const melBuf = this._melBuf;
     for (let t = keepStart; t < keepEnd; t++) {
-      const frame = new Float32Array(80);
+      const dstBase = this._melCount * 80;
       for (let b = 0; b < 80; b++) {
-        frame[b] = data[b * PROCESSOR_FRAMES + t];
+        melBuf[dstBase + b] = data[b * PROCESSOR_FRAMES + t];
       }
-      this.melFrames.push(frame);
+      this._melCount++;
     }
 
     mel.delete();
@@ -477,9 +540,9 @@ export class StreamingRecognizer {
       this.nextModelStep === 0
         ? 0
         : FIRST_FRAMES - OVERLAP_FRAMES + CHUNK_FRAMES * (this.nextModelStep - 1);
-    if (isLast) return offset < this.melFrames.length;
+    if (isLast) return offset < this._melCount;
     const needed = this.nextModelStep === 0 ? FIRST_FRAMES : MODEL_FRAMES;
-    return offset + needed <= this.melFrames.length;
+    return offset + needed <= this._melCount;
   }
 
   async _runNextStep() {
@@ -489,14 +552,17 @@ export class StreamingRecognizer {
         ? 0
         : FIRST_FRAMES - OVERLAP_FRAMES + CHUNK_FRAMES * (step - 1);
     const warmup = step === 0 ? WARMUP_FRAMES : 0;
-    const mel = new Float32Array(80 * MODEL_FRAMES);
-    for (let t = 0; t < MODEL_FRAMES; t++) {
+    const mel = this._melInput;
+    mel.fill(0);
+    const melBuf = this._melBuf;
+    for (let t = warmup; t < MODEL_FRAMES; t++) {
       const frameIndex = offset + (t - warmup);
-      if (t < warmup || frameIndex >= this.melFrames.length) continue;
-      const frame = this.melFrames[frameIndex];
-      for (let b = 0; b < 80; b++) mel[b * MODEL_FRAMES + t] = frame[b];
+      if (frameIndex >= this._melCount) break;
+      const srcBase = frameIndex * 80;
+      for (let b = 0; b < 80; b++) {
+        mel[b * MODEL_FRAMES + t] = melBuf[srcBase + b];
+      }
     }
-
     const melT = new core.Tensor(mel, [1, 80, MODEL_FRAMES]);
     const oldCaches = this.caches;
     let outs;
@@ -504,30 +570,37 @@ export class StreamingRecognizer {
       outs = await model.run([melT, ...oldCaches]);
     } finally {
       melT.delete();
-      for (const c of oldCaches) c.delete();
     }
-
-    const phIdx = LEVELS.indexOf("phonemes");
-    const logits = outs[phIdx];
+    for (const c of oldCaches) c.delete();
+    const logits = outs[phonemeOutputIndex];
     const logitsData = await logits.data();
     const vocabSize = logits.shape[2];
+    const id2char = phonemeIdToChar || buildIdToCharArray(vocab.phonemes);
     for (let t = 0; t < ENCODER_FRAMES; t++) {
+      const base = t * vocabSize;
       let best = 0;
-      let bestVal = logitsData[t * vocabSize];
+      let bestVal = logitsData[base];
       for (let v = 1; v < vocabSize; v++) {
-        const val = logitsData[t * vocabSize + v];
+        const val = logitsData[base + v];
         if (val > bestVal) {
           bestVal = val;
           best = v;
         }
       }
       this.frameIds.push(best);
+      if (best !== this._prevCtcId && best !== 0 && best !== 1) {
+        this._decodedChars.push(id2char[best] || "");
+      }
+      this._prevCtcId = best;
     }
-    for (let i = 0; i < LEVELS.length; i++) outs[i].delete();
-    outs[LEVELS.length].delete();
-    this.caches = outs.slice(LEVELS.length + 1, LEVELS.length + 4);
+    for (let i = 0; i < outputHeadCount; i++) outs[i].delete();
+    outs[outputHeadCount].delete();
+    this.caches = outs.slice(
+      outputHeadCount + 1,
+      outputHeadCount + 1 + cacheInputDetails.length
+    );
     this.nextModelStep++;
-    this.onPhonemes(decodeIds(this.frameIds));
+    this.onPhonemes(this._decodedChars.join(""));
   }
 }
 
